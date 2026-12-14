@@ -247,3 +247,51 @@ export const uploader = createImageUploader({
   },
 });
 ```
+
+---
+
+## 7. SvelteKit Endpoint (`src/routes/api/upload/+server.ts`)
+
+SvelteKit endpoints receive and return Web `Request` / `Response` objects, so the handler methods plug in directly. Resolve the session in `authorize` and fail closed:
+
+```ts
+import type { RequestHandler } from './$types';
+import { createUploadHttpHandler } from 'img-upload-kit/server';
+import { uploader } from '$lib/server/uploader';
+
+const handler = createUploadHttpHandler({
+  uploader,
+  // Fail closed: replace with real session verification (see docs/SECURITY_GUIDE.md)
+  authorize: async (ctx) => Boolean(ctx.request.headers.get('cookie')),
+  maxBodyBytes: 5 * 1024 * 1024,
+  onError: (error, ctx) => console.error('upload failed', ctx.action, error),
+});
+
+export const POST: RequestHandler = ({ request }) => handler.POST(request);
+export const DELETE: RequestHandler = ({ request }) => handler.DELETE(request);
+```
+
+---
+
+## 8. Hono on Node with `authorize`, `maxBodyBytes` and `onError`
+
+Section 2 shows the minimal Hono mount. For anything public, pass `authorize` (return `false` to reject) and cap the body size. `img-upload-kit/server/handler` is the same handler without the Sharp-backed server entry:
+
+```ts
+import { Hono } from 'hono';
+import { createUploadHttpHandler } from 'img-upload-kit/server/handler';
+import { uploader } from './uploader';
+
+const app = new Hono();
+const handler = createUploadHttpHandler({
+  uploader,
+  authorize: async (ctx) => Boolean(ctx.request.headers.get('authorization')),
+  maxBodyBytes: 5 * 1024 * 1024,
+  onError: (error, ctx) => console.error('upload failed', ctx.action, error),
+});
+
+app.post('/api/upload', (c) => handler.POST(c.req.raw));
+app.delete('/api/upload', (c) => handler.DELETE(c.req.raw));
+
+export default app;
+```

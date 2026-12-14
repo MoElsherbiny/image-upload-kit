@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `animated?: boolean | 'preserve'` on `UploadPresetConfig`, `ImageUploadOptions` and `optimizeImage`: multi-frame GIF and animated WebP uploads keep every frame (re-encoded as animated WebP, scaled down only, no aspect-ratio crop) instead of flattening to frame 0. Bounded by `maxFrames` and a total decoded-pixel guard (`frames x width x height <= limitInputPixels`), size-guarded against output growth, with the static LQIP/BlurHash/edge colors still taken from frame 0. GIF is not in the default `allowedFormats`, so add `image/gif` to a preset or upload to accept it. Animated AVIF output is not supported.
 
+### Documentation
+
+- Added SvelteKit and hardened Hono (`authorize`, `maxBodyBytes`, `onError`) recipes to `docs/FRAMEWORK_RECIPES.md`.
+
 ## [2.3.0] - 2026-11-19
 
 ### Security
