@@ -6,7 +6,7 @@
 
 | Support Tier | Providers | How to Integrate |
 | --- | --- | --- |
-| **Official Native** | **LocalFS**, **AWS S3**, **Supabase Storage**, **Memory** | Built-in factories: `createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createMemoryStorageAdapter` |
+| **Official Native** | **LocalFS**, **AWS S3**, **Supabase Storage**, **Vercel Blob**, **Memory** | Built-in factories: `createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createVercelBlobStorageAdapter`, `createMemoryStorageAdapter` |
 | **Verified S3-Compatible** | **Cloudflare R2**, **MinIO**, **DigitalOcean Spaces**, **Backblaze B2** | Use `createS3StorageAdapter` with an S3-compatible SDK client/transport and provider endpoint |
 | **Custom `StorageAdapter` Required** | **Google Cloud Storage (GCS)**, **Azure Blob Storage**, **Firebase Storage** | Implement `StorageAdapter` using `createStorageAdapter(...)` (blueprint below) |
 
@@ -19,6 +19,7 @@ All built-in adapters enforce `sanitizeStorageKey` (blocking `\0`, `.`, and `..`
 | **LocalFS** (`createLocalFsStorageAdapter`) | Rejects `:` / `\0` / `..`; verifies `fs.realpath` containment to block symlink escapes. | Serve uploads from a dedicated static path with `X-Content-Type-Options: nosniff`; unsuitable for ephemeral/serverless filesystems; no presigned upload/download URLs. |
 | **S3 & S3-Compatible** (`createS3StorageAdapter`) | Key traversal rejection, `IfNoneMatch: '*'` when `upsert: false`, normalized `UploadKitError` codes. | Scope IAM credentials to specific bucket prefixes; configure bucket CORS for browser presigned PUTs; enable lifecycle rules to sweep `_staging/` objects. |
 | **Supabase** (`createSupabaseStorageAdapter`) | Key traversal rejection, metadata validation, normalized `UploadKitError` codes, signed upload/download support. | Keep the service-role key strictly server-side; configure RLS policies and bucket public/private visibility appropriately. |
+| **Vercel Blob** (`createVercelBlobStorageAdapter`) | Key traversal rejection, metadata validation, normalized `UploadKitError` codes, `signal` forwarded to the SDK, and `parseUrl`/`deleteByUrl` only accept URLs on your store host (or `publicBaseUrl`). | Keep `BLOB_READ_WRITE_TOKEN` server-side. Blobs are public by URL, so do not store private assets. No presigned upload URLs (use `@vercel/blob` client uploads instead). |
 | **Memory** (`createMemoryStorageAdapter`) | Enforces `sanitizeStorageKey` (rejecting `\0`, `.`, `..` across all read/write/presign/multipart ops) and `validateStorageMetadata` in a process-local `Map`. | **Development and unit testing only** — data is volatile and not shared across instances. |
 
 ### Cancellation (`signal`) & Normalized Errors
@@ -56,6 +57,30 @@ const { url, expiresAt } = await storage.createPresignedDownload!('private-media
 - `abortMultipartUpload(params)` -> `Promise<void>`
 
 When exposing HTTP multipart uploads via `createMultipartUploadHandler`, hardened defaults apply automatically: keys are **server-generated** (`allowClientPathOverride` defaults to `false`), allowed MIME types are restricted to **image-only formats** (never `application/octet-stream` by default), total upload size is bounded by a **`100 MB` default `maxTotalBytes`** cap (with accurate byte replacement on re-uploaded part numbers), and **`validateOnComplete: true`** inspects assembled object magic bytes (and deletes invalid objects) before completion succeeds.
+
+### Vercel Blob (`createVercelBlobStorageAdapter`)
+
+The adapter takes the `@vercel/blob` functions you already use, so `img-upload-kit` adds no runtime dependency. Vercel Blob has a single flat namespace, so the `bucket` you pass to uploads becomes the first path segment (`<bucket>/<path>`), and `parseUrl` reads it back from the URL.
+
+```ts
+import { put, del, head, list } from '@vercel/blob';
+import { createVercelBlobStorageAdapter } from 'img-upload-kit/storage';
+
+export const storage = createVercelBlobStorageAdapter(
+  { put, del, head, list },
+  {
+    // Optional: your store URL or custom domain. Lets getPublicUrl/parseUrl skip a network call.
+    publicBaseUrl: 'https://<store-id>.public.blob.vercel-storage.com',
+  },
+);
+```
+
+Notes:
+
+- `upsert: false` maps to `allowOverwrite: false` and surfaces a duplicate as `EEXIST`, like the other adapters. Objects are written with `addRandomSuffix: false` so URLs stay stable.
+- `cacheControl: 'max-age=...'` is passed as `cacheControlMaxAge` (Vercel's minimum is 60 seconds).
+- Pass `token` in the options to use something other than `BLOB_READ_WRITE_TOKEN`.
+- `list`, `stat`, `exists`, `download` and `healthCheck` are implemented. `createPresignedUpload` is not: Vercel Blob uses client tokens rather than presigned URLs.
 
 ## 4. Resumable Storage Migration (`migrateStorage`)
 

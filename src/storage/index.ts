@@ -6,3 +6,4 @@ export * from './s3Adapter';
 export * from './supabaseAdapter';
 export * from './types';
 export * from './urlParser';
+export * from './vercelBlobAdapter';
