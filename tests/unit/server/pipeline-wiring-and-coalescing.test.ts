@@ -266,6 +266,7 @@ describe('G-06 (Client): Structured UploadKitError & uploadAsset retry', () => {
 
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockClear()
       .mockRejectedValueOnce(new TypeError('socket hang up'))
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: 'Busy', code: 'RESOURCE_LIMIT_EXCEEDED', retryable: true }), { status: 503 }),
