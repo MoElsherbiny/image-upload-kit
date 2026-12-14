@@ -70,6 +70,22 @@ describe('animated GIF / WebP preservation', () => {
     expect(await pagesOf(out.buffer)).toBe(4);
   });
 
+  it('still enforces maxDimensions when a WebP source would grow', async () => {
+    const webp = await sharp(await makeFrames(3, 400, 200), {
+      join: { animated: true },
+    })
+      .webp({ quality: 1, effort: 6, delay: [80, 80, 80] })
+      .toBuffer();
+    const out = await optimizeImage(webp, {
+      animated: true,
+      quality: 100,
+      maxDimensions: { width: 100, height: 100 },
+    });
+    expect(out.width).toBeLessThanOrEqual(100);
+    expect(out.height).toBeLessThanOrEqual(100);
+    expect(await pagesOf(out.buffer)).toBe(3);
+  });
+
   it('leaves static images on the normal pipeline', async () => {
     const [png] = await makeFrames(1);
     const out = await optimizeImage(png, { animated: true, outputFormat: 'webp' });

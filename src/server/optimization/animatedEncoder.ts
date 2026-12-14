@@ -67,7 +67,9 @@ export async function encodeAnimatedImage(
     if (retry.info.size < out.info.size) out = retry;
   }
 
-  if (out.info.size > buffer.length && input.originalFormat === 'webp') {
+  // Never bypass maxDimensions: only return the original bytes when no resize was needed
+  const wasResized = sourceWidth > input.width || sourceHeight > input.height;
+  if (!wasResized && out.info.size > buffer.length && input.originalFormat === 'webp') {
     return {
       buffer,
       width: sourceWidth,
