@@ -30,8 +30,8 @@ export interface HeadlessDropzoneProps extends HTMLAttributes<HTMLElement> {
 export interface HeadlessFileInputProps
   extends InputHTMLAttributes<HTMLInputElement> {
   ref: Ref<HTMLInputElement>;
-  webkitdirectory?: string;
-  directory?: string;
+  webkitdirectory?: boolean | string;
+  directory?: boolean | string;
 }
 
 export type UseSingleUploadOptions<
