@@ -106,6 +106,7 @@ Re-encoding an already compact Q60 JPEG into Q85 AVIF can inflate file size by 3
 3. **Primary & Scaled AVIF Passes**: Encodes 8-bit `4:2:0` AVIF (`effort: 6`, configurable via `effort`). If `avifSize > originalSize` (and `outputFormat: 'avif'` was not forced), quality scales proportionally (`Math.max(40, Math.round(baseQuality * Math.sqrt(originalSize / avifSize)))`) for a retry pass.
 4. **Privacy-Safe Passthrough or WebP Shootout**:
    - When dimensions were not capped and no aspect crop is needed, `optimizeImage` re-encodes in the source format (`mozjpeg` / `png` / `webp` / `avif`) so stripped metadata stays stripped. For un-rotated JPEGs where re-encoding still exceeds `originalSize`, the raw buffer passes through untouched **only** when `preserveMetadata: true` or when no EXIF, XMP, IPTC, or comment metadata is present; otherwise `mozjpeg` re-encodes to guarantee GPS/camera metadata removal.
+   - With `animated: true`, multi-frame GIF / WebP inputs skip this shootout and are re-encoded as animated WebP (every frame kept, scaled down only, no aspect crop). The encoder retries once at a lower quality if the result is larger than the source, and returns the original bytes for WebP sources that still grow.
    - When dimensions or aspect ratios *were* modified, a smart-subsampled WebP candidate competes head-to-head against the scaled AVIF and the smaller buffer wins.
 
 ---

@@ -56,6 +56,12 @@ export interface OptimizeImageOptions {
   colorSpace?: OutputColorSpace;
   /** Preserve EXIF/ICC metadata instead of stripping it. Defaults to `false`. */
   preserveMetadata?: boolean;
+  /**
+   * Keep every frame of animated GIF / WebP uploads (re-encoded as animated WebP) instead of
+   * flattening to frame 0. Bounded by `maxFrames` and the total decoded pixel limit.
+   * Animated output is scaled down only; `aspectRatio` cropping is skipped for animations.
+   */
+  animated?: boolean | 'preserve';
   /** Optional custom SVG sanitizer hook forwarded to `sanitizeSvg` before the built-in allowlist pass. */
   customSanitizer?: (svg: string) => string;
   /** Optional transform result cache checked before encoding and populated after encoding. */

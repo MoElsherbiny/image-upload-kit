@@ -4,6 +4,7 @@ import { UploadValidationError } from '../handler/responses';
 import { assertImageMetadataLimits } from '../security/imageLimits';
 import { sanitizeSvg } from '../security/sanitizeSvg';
 import { sniffImageFormat } from '../security/sniffFormat';
+import { encodeAnimatedImage } from './animatedEncoder';
 import { loadSharp } from './loadSharp';
 import { buildResizePlan, needsAspectCrop } from './resizePlan';
 import { buildTransformCacheKey } from './transformCache';
@@ -85,6 +86,7 @@ export async function optimizeImage(
   const maxDimensions = options.maxDimensions || DEFAULT_IMAGE_DIMENSIONS;
   const {
     outputFormat, quality, aspectRatio, crop, focalPoint, colorSpace, preserveMetadata, transformCache,
+    animated,
   } = options;
   const limitInputPixels = options.limitInputPixels ?? DEFAULT_LIMIT_INPUT_PIXELS;
   const primaryEffort = options.effort ?? PRIMARY_AVIF_EFFORT;
@@ -134,6 +136,27 @@ export async function optimizeImage(
   if (transformCache && cacheKey) {
     const cached = await transformCache.get(cacheKey);
     if (cached) return cached;
+  }
+
+  const frameCount = metadata.pages ?? 1;
+  if (
+    animated &&
+    frameCount > 1 &&
+    (originalFormat === 'gif' || originalFormat === 'webp')
+  ) {
+    const plan = buildResizePlan({
+      width: orientedWidth, height: orientedHeight, maxDimensions,
+    });
+    const animatedResult = await encodeAnimatedImage(sharp, {
+      buffer, width: plan.width, height: plan.height,
+      sourceWidth: orientedWidth ?? plan.width,
+      sourceHeight: orientedHeight ?? plan.height,
+      pages: frameCount, originalFormat,
+      quality: Math.max(1, Math.min(100, quality ?? 85)),
+      effort: options.effort, limitInputPixels,
+    });
+    if (transformCache && cacheKey) await transformCache.set(cacheKey, animatedResult);
+    return animatedResult;
   }
 
   const isPhoto = originalFormat === 'jpeg' || Boolean(metadata.density && metadata.density > 150);

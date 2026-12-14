@@ -44,6 +44,7 @@ export async function processImageBuffer(
       maxFrames: options.maxFrames,
       colorSpace: options.colorSpace,
       preserveMetadata: options.preserveMetadata,
+      animated: options.animated,
       customSanitizer: options.svgSanitizer,
       transformCache: options.transformCache,
       contentHash,

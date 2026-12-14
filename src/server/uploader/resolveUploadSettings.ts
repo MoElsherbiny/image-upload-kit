@@ -54,6 +54,7 @@ export interface ResolvedUploadSettings {
   maxFrames?: number;
   colorSpace?: OutputColorSpace;
   preserveMetadata?: boolean;
+  animated?: boolean | 'preserve';
   svgSanitizer?: (svg: string) => string;
   variantWidths?: number[];
   shouldDedupe: boolean;
@@ -111,6 +112,7 @@ export function resolveUploadSettings<TPreset extends string>(
     uploadOptions.preserveMetadata ??
     presetConfig?.preserveMetadata ??
     defaults.defaultPreserveMetadata;
+  const animated = uploadOptions.animated ?? presetConfig?.animated;
   const svgSanitizer =
     uploadOptions.svgSanitizer ?? presetConfig?.svgSanitizer ?? defaults.defaultSvgSanitizer;
   const variantWidths = uploadOptions.variantWidths ?? presetConfig?.variantWidths;
@@ -129,6 +131,7 @@ export function resolveUploadSettings<TPreset extends string>(
     quality,
     colorSpace,
     preserveMetadata,
+    animated,
     variantWidths,
     includeBlurHash,
     customFilename: uploadOptions.customFilename,
@@ -138,7 +141,8 @@ export function resolveUploadSettings<TPreset extends string>(
     presetConfig, bucket, folder, maxSizeMB, allowSvg, allowedFormats,
     maxDimensions, aspectRatio, crop, focalPoint, outputFormat, quality,
     includeBlurHash, limitInputPixels, maxWidth, maxHeight, maxFrames,
-    colorSpace, preserveMetadata, svgSanitizer, variantWidths, shouldDedupe, dedupeSettings,
+    colorSpace, preserveMetadata, animated, svgSanitizer, variantWidths,
+    shouldDedupe, dedupeSettings,
   };
 }
 

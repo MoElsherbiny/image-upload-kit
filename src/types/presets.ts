@@ -82,6 +82,12 @@ export interface UploadPresetConfig {
   colorSpace?: 'srgb' | 'preserve';
   /** Preserve EXIF/ICC metadata instead of stripping it (defaults to `false`) */
   preserveMetadata?: boolean;
+  /**
+   * Keep every frame of animated GIF / WebP uploads (re-encoded as animated WebP) instead of
+   * flattening to frame 0. Bounded by `maxFrames` and the total decoded pixel limit.
+   * Animated output is scaled down only; `aspectRatio` cropping is skipped for animations.
+   */
+  animated?: boolean | 'preserve';
   /** Optional custom SVG sanitizer hook invoked before the built-in strict XML allowlist pass */
   svgSanitizer?: (svg: string) => string;
   /** Responsive variant widths in pixels (e.g. [640, 1024, 1920]); widths >= main image width are skipped */
