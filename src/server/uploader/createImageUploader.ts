@@ -132,7 +132,8 @@ export function createImageUploader<
         presetConfig, bucket, folder, maxSizeMB, allowSvg, allowedFormats,
         maxDimensions, aspectRatio, crop, focalPoint, outputFormat, quality,
         includeBlurHash, limitInputPixels, maxWidth, maxHeight, maxFrames,
-        colorSpace, preserveMetadata, svgSanitizer, variantWidths, shouldDedupe, dedupeSettings,
+        colorSpace, preserveMetadata, animated, svgSanitizer, variantWidths,
+        shouldDedupe, dedupeSettings,
       } = resolveUploadSettings(uploadOptions, resolvePreset, uploaderDefaults);
 
       try {
@@ -161,7 +162,7 @@ export function createImageUploader<
               processImageBuffer(originalBuffer, {
                 maxDimensions, aspectRatio, crop, focalPoint, outputFormat, quality,
                 includeBlurHash, optimizationTimeoutMs, blurTimeoutMs, limitInputPixels,
-                maxWidth, maxHeight, maxFrames, colorSpace, preserveMetadata,
+                maxWidth, maxHeight, maxFrames, colorSpace, preserveMetadata, animated,
                 transformCache: defaultTransformCache, effort: defaultEffort, allowSvg,
                 precomputedHash: sourceHash, signal: execSignal,
               }),

@@ -54,6 +54,7 @@ export interface ProcessImageBufferOptions {
   focalPoint?: FocalPoint;
   colorSpace?: OutputColorSpace;
   preserveMetadata?: boolean;
+  animated?: boolean | 'preserve';
   svgSanitizer?: (svg: string) => string;
   transformCache?: TransformCache;
   effort?: number;

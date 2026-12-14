@@ -55,6 +55,7 @@ export function buildTransformCacheKey(
     options.effort !== undefined ? `e:${options.effort}` : 'e:default',
     options.colorSpace ? `cs:${options.colorSpace}` : 'cs:preserve',
     options.preserveMetadata ? 'meta:keep' : 'meta:strip',
+    options.animated ? 'anim:keep' : 'anim:flat',
   ];
   return parts.join('|');
 }

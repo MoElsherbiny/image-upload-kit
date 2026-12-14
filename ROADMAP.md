@@ -40,7 +40,7 @@ This document tracks milestones shipped across **v2.1**, **v2.2**, and **v2.3** 
 ### 1. Animated GIF & Animated WebP Preservation
 
 - **Goal**: Preserve multi-frame animations when uploading GIF or animated WebP assets instead of flattening to a single frame.
-- **Proposed API**: `animated?: boolean | 'preserve'` on `UploadPresetConfig` and `ImageUploadOptions`, passing `{ animated: true }` to `sharp(buffer, { animated: true })` and encoding to animated WebP or AVIF sequence when `metadata.pages > 1` (bounded by `maxFrames`).
+- **Status**: Implemented for animated WebP output (`animated?: boolean | 'preserve'`, bounded by `maxFrames` and a total decoded-pixel limit). Animated AVIF output is not implemented.
 
 ### 2. First-Party Vercel Blob, GCS, Azure & Cloudinary Storage Adapters
 
