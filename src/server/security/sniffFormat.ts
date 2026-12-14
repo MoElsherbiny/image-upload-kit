@@ -91,13 +91,39 @@ function sniffTextSvg(bytes: Uint8Array): SniffedFormatResult | null {
   if (!text.startsWith('<')) return null;
   if (/^<\?php\b/i.test(text)) return null;
 
-  // Strip XML prolog, comments, and DOCTYPE declarations before checking the root tag
-  const stripped = text
-    .replace(/^<\?xml[\s\S]*?\?>\s*/i, '')
-    .replace(/<!--[\s\S]*?-->\s*/g, '')
-    .replace(/<!DOCTYPE\s+svg[\s\S]*?(?:\]>|>)\s*/i, '')
-    .replace(/<!--[\s\S]*?-->\s*/g, '')
-    .trimStart();
+  // Advance past leading XML prolog, comments, and DOCTYPE declarations in linear time
+  let pos = 0;
+  const len = text.length;
+  while (pos < len) {
+    while (pos < len && /\s/.test(text[pos])) pos++;
+    if (text.startsWith('<!--', pos)) {
+      const end = text.indexOf('-->', pos + 4);
+      if (end === -1) return null;
+      pos = end + 3;
+      continue;
+    }
+    if (text.slice(pos, pos + 5).toLowerCase() === '<?xml') {
+      const end = text.indexOf('?>', pos + 5);
+      if (end === -1) return null;
+      pos = end + 2;
+      continue;
+    }
+    if (text.slice(pos, pos + 9).toLowerCase() === '<!doctype') {
+      const bracketStart = text.indexOf('[', pos + 9);
+      const gt = text.indexOf('>', pos + 9);
+      if (gt === -1) return null;
+      if (bracketStart !== -1 && bracketStart < gt) {
+        const subsetEnd = text.indexOf(']>', bracketStart + 1);
+        if (subsetEnd === -1) return null;
+        pos = subsetEnd + 2;
+      } else {
+        pos = gt + 1;
+      }
+      continue;
+    }
+    break;
+  }
+  const stripped = text.slice(pos);
 
   if (/^<svg[\s>/]/i.test(stripped) || /<svg[\s>/]/i.test(text)) {
     if (/^<!doctype\s+html\b/i.test(text) || /^<html[\s>]/i.test(stripped)) {

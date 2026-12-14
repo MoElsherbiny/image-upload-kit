@@ -225,7 +225,7 @@ export function runDistChecks(rootDir = process.cwd()) {
   for (const target of targets) {
     if (target.includes('*')) {
       const dir = path.join(rootDir, path.dirname(target));
-      const suffix = path.basename(target).replace('*', '');
+      const suffix = path.basename(target).replaceAll('*', '');
       const matches = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(suffix)) : [];
       check(matches.length > 0, `export pattern ${target} matches files (${matches.length})`);
     } else {

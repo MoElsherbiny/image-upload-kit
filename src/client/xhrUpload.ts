@@ -37,6 +37,32 @@ export interface UploadFormFields {
 
 const MAX_ERROR_BODY_LENGTH = 160;
 
+function stripHtmlElementBlocks(input: string, tagName: string): string {
+  const open = `<${tagName}`, close = `</${tagName}`, lower = input.toLowerCase();
+  let out = '', pos = 0;
+  while (pos < input.length) {
+    const start = lower.indexOf(open, pos);
+    if (start === -1) return out + input.slice(pos);
+    out += input.slice(pos, start) + ' ';
+    const closeStart = lower.indexOf(close, start + open.length);
+    if (closeStart === -1) return out;
+    const closeEnd = input.indexOf('>', closeStart + close.length);
+    pos = closeEnd === -1 ? input.length : closeEnd + 1;
+  }
+  return out;
+}
+
+function stripHtmlTags(input: string): string {
+  let out = '', inTag = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === '<') { inTag = true; out += ' '; }
+    else if (ch === '>') inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out;
+}
+
 function sanitizeRawErrorBody(rawBody: string): string {
   const trimmed = rawBody.trim();
   if (!trimmed) return '';
@@ -50,13 +76,10 @@ function sanitizeRawErrorBody(rawBody: string): string {
   if (looksLikeHtml) {
     const titleMatch = trimmed.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const h1Match = trimmed.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-    const extracted = (h1Match?.[1] || titleMatch?.[1] || trimmed)
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    cleaned = extracted;
+    const source = h1Match?.[1] || titleMatch?.[1] || trimmed;
+    const withoutStyle = stripHtmlElementBlocks(source, 'style');
+    const withoutScript = stripHtmlElementBlocks(withoutStyle, 'script');
+    cleaned = stripHtmlTags(withoutScript).replace(/\s+/g, ' ').trim();
   }
 
   if (cleaned.length > MAX_ERROR_BODY_LENGTH) {

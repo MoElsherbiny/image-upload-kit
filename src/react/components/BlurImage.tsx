@@ -69,7 +69,9 @@ export function BlurImage({
     transition: 'opacity 0.28s ease-out',
   };
 
-  const escapedBlurUrl = effectiveBlurUrl ? effectiveBlurUrl.replace(/"/g, '\\"') : undefined;
+  const escapedBlurUrl = effectiveBlurUrl
+    ? effectiveBlurUrl.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    : undefined;
 
   return (
     <div
