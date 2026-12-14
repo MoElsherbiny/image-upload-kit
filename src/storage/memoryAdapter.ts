@@ -57,8 +57,16 @@ export interface MemoryStorageOptions {
   baseUrl?: string;
 }
 
+function trimSlashes(value: string, trimLeading: boolean, trimTrailing: boolean): string {
+  let start = 0;
+  let end = value.length;
+  if (trimLeading) while (start < end && value.charCodeAt(start) === 47) start++;
+  if (trimTrailing) while (end > start && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(start, end);
+}
+
 export function createMemoryStorageAdapter(options: MemoryStorageOptions = {}): MemoryStorageAdapter {
-  const baseUrl = (options.baseUrl || 'https://memory.local/uploads').replace(/\/+$/, '');
+  const baseUrl = trimSlashes(options.baseUrl || 'https://memory.local/uploads', false, true);
   const store = new Map<string, StoredMemoryObject>();
   const multipartSessions = new Map<string, MultipartSession>();
   let uploadSeq = 0;
@@ -117,7 +125,7 @@ export function createMemoryStorageAdapter(options: MemoryStorageOptions = {}): 
       listOptions?: StorageListOptions,
     ): Promise<StoragePaginatedListResult> {
       const safeBucket = cleanBucket(bucket);
-      const trimmedFolder = folder ? folder.replace(/^\/+|\/+$/g, '') : '';
+      const trimmedFolder = folder ? trimSlashes(folder, true, true) : '';
       const cleanFolder = trimmedFolder ? cleanKey(trimmedFolder) : '';
       const entries: StorageFileEntry[] = [];
       for (const obj of store.values()) {
