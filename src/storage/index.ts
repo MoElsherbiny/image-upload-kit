@@ -1,4 +1,6 @@
 export * from './errorNormalizer';
+export * from './gcsAdapter';
+export * from './gcsTypes';
 export * from './localFsAdapter';
 export * from './memoryAdapter';
 export * from './migration';

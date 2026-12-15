@@ -44,7 +44,7 @@ This document tracks milestones shipped across **v2.1**, **v2.2**, and **v2.3** 
 
 ### 2. First-Party Vercel Blob, GCS, Azure & Cloudinary Storage Adapters
 
-- **Status**: `createVercelBlobStorageAdapter` is implemented. GCS, Azure and Cloudinary adapters are still open.
+- **Status**: `createVercelBlobStorageAdapter` and `createGcsStorageAdapter` are implemented. Azure and Cloudinary adapters are still open.
 - **Goal**: Ship first-party zero-lock-in structural adapters (`createVercelBlobStorageAdapter`, `createGcsStorageAdapter`, `createAzureBlobAdapter`, `createCloudinaryAdapter`) alongside the existing LocalFS, S3/R2/MinIO/Spaces/B2, Supabase, Memory, and custom `StorageAdapter` contract.
 
 ### 3. Interactive Crop, Rotate & Aspect-Ratio Modal

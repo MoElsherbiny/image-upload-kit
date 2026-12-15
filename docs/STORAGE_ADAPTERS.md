@@ -6,9 +6,9 @@
 
 | Support Tier | Providers | How to Integrate |
 | --- | --- | --- |
-| **Official Native** | **LocalFS**, **AWS S3**, **Supabase Storage**, **Vercel Blob**, **Memory** | Built-in factories: `createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createVercelBlobStorageAdapter`, `createMemoryStorageAdapter` |
+| **Official Native** | **LocalFS**, **AWS S3**, **Supabase Storage**, **Vercel Blob**, **Google Cloud Storage**, **Memory** | Built-in factories: `createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createVercelBlobStorageAdapter`, `createGcsStorageAdapter`, `createMemoryStorageAdapter` |
 | **Verified S3-Compatible** | **Cloudflare R2**, **MinIO**, **DigitalOcean Spaces**, **Backblaze B2** | Use `createS3StorageAdapter` with an S3-compatible SDK client/transport and provider endpoint |
-| **Custom `StorageAdapter` Required** | **Google Cloud Storage (GCS)**, **Azure Blob Storage**, **Firebase Storage** | Implement `StorageAdapter` using `createStorageAdapter(...)` (blueprint below) |
+| **Custom `StorageAdapter` Required** | **Azure Blob Storage**, **Firebase Storage** | Implement `StorageAdapter` using `createStorageAdapter(...)` (blueprint below) |
 
 ## 2. Security Responsibilities & Limitations
 
@@ -20,6 +20,7 @@ All built-in adapters enforce `sanitizeStorageKey` (blocking `\0`, `.`, and `..`
 | **S3 & S3-Compatible** (`createS3StorageAdapter`) | Key traversal rejection, `IfNoneMatch: '*'` when `upsert: false`, normalized `UploadKitError` codes. | Scope IAM credentials to specific bucket prefixes; configure bucket CORS for browser presigned PUTs; enable lifecycle rules to sweep `_staging/` objects. |
 | **Supabase** (`createSupabaseStorageAdapter`) | Key traversal rejection, metadata validation, normalized `UploadKitError` codes, signed upload/download support. | Keep the service-role key strictly server-side; configure RLS policies and bucket public/private visibility appropriately. |
 | **Vercel Blob** (`createVercelBlobStorageAdapter`) | Key traversal rejection, metadata validation, normalized `UploadKitError` codes, `signal` forwarded to the SDK, and `parseUrl`/`deleteByUrl` only accept URLs on your store host (or `publicBaseUrl`). | Keep `BLOB_READ_WRITE_TOKEN` server-side. Blobs are public by URL, so do not store private assets. No presigned upload URLs (use `@vercel/blob` client uploads instead). |
+| **Google Cloud Storage** (`createGcsStorageAdapter`) | Key traversal rejection, metadata validation, normalized `UploadKitError` codes, `ifGenerationMatch: 0` when `upsert: false`, `signal` cancels the in-flight write, and `parseUrl`/`deleteByUrl` only accept `storage.googleapis.com` URLs (or `publicBaseUrl`, which has no bucket so it is never deleted by URL). | Grant the service account only the object permissions it needs on specific buckets. `getPublicUrl` does not check visibility, so the bucket must allow public reads or you should use `createPresignedDownload`. V4 signing needs service-account credentials that can sign. |
 | **Memory** (`createMemoryStorageAdapter`) | Enforces `sanitizeStorageKey` (rejecting `\0`, `.`, `..` across all read/write/presign/multipart ops) and `validateStorageMetadata` in a process-local `Map`. | **Development and unit testing only** — data is volatile and not shared across instances. |
 
 ### Cancellation (`signal`) & Normalized Errors
@@ -82,6 +83,30 @@ Notes:
 - Pass `token` in the options to use something other than `BLOB_READ_WRITE_TOKEN`.
 - `list`, `stat`, `exists`, `download` and `healthCheck` are implemented. `createPresignedUpload` is not: Vercel Blob uses client tokens rather than presigned URLs.
 
+### Google Cloud Storage (`createGcsStorageAdapter`)
+
+The adapter takes the `Storage` client from `@google-cloud/storage`, so `img-upload-kit` adds no runtime dependency. GCS has real buckets, so `bucket` maps straight to the GCS bucket.
+
+```ts
+import { Storage } from '@google-cloud/storage';
+import { createGcsStorageAdapter } from 'img-upload-kit/storage';
+
+export const storage = createGcsStorageAdapter(new Storage(), {
+  // Optional: a CDN or custom domain in front of the bucket.
+  publicBaseUrl: 'https://cdn.example.com',
+  // Optional: lets healthCheck probe a bucket (needs object-list permission).
+  healthCheckBucket: 'my-media-bucket',
+});
+```
+
+Notes:
+
+- Uploads use a non-resumable write stream, which suits optimized images. `upsert: false` sets `ifGenerationMatch: 0` (create only if the object does not exist) and surfaces the conflict as `EEXIST`. Aborting the `signal` destroys the write stream and drops the connection, and GCS does not keep partial uploads. If the abort lands after GCS has already received the whole body, the object may still be created.
+- `download` with `maxBytes` reads the object size first and refuses oversized objects before fetching any bytes.
+- `createPresignedDownload` returns a V4 signed read URL for private buckets. `createPresignedUpload` and multipart hooks are not implemented.
+- `healthCheck` does not contact GCS unless `healthCheckBucket` is set.
+- `list` returns only objects under the folder prefix and skips folder placeholder objects (names ending in `/`).
+
 ## 4. Resumable Storage Migration (`migrateStorage`)
 
 `migrateStorage` copies objects between any two `StorageAdapter` instances with cursor pagination, dry-run planning, SHA-256 post-copy integrity verification, and guarded source deletion.
@@ -121,7 +146,7 @@ do {
 
 ## 5. Custom `StorageAdapter` Blueprint (TypeScript)
 
-Use `createStorageAdapter`, `sanitizeStorageKey`, `validateStorageMetadata`, `toPaginatedListResult`, and `normalizeStorageError` from `img-upload-kit/storage` for GCS, Azure Blob Storage, Firebase Storage, or proprietary object stores:
+Use `createStorageAdapter`, `sanitizeStorageKey`, `validateStorageMetadata`, `toPaginatedListResult`, and `normalizeStorageError` from `img-upload-kit/storage` for Azure Blob Storage, Firebase Storage, or proprietary object stores:
 
 ```ts
 import {
