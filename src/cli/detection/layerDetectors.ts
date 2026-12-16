@@ -158,6 +158,11 @@ export function detectStorageLayer(
     add('supabase', supabaseKey ?? '@supabase/supabase-js', supabaseKey ? 'env-template' : 'package.json');
   }
 
+  const vercelBlobKey = hasAnyKey(s.envKeys, ['BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_']);
+  if (s.packages.has('@vercel/blob') || vercelBlobKey) {
+    add('vercel-blob', vercelBlobKey ?? '@vercel/blob', vercelBlobKey ? 'env-template' : 'package.json');
+  }
+
   const gcsKey = hasAnyKey(s.envKeys, ['GCS_', 'GOOGLE_CLOUD_STORAGE']);
   if (s.packages.has('@google-cloud/storage') || gcsKey) {
     add('gcs', gcsKey ?? '@google-cloud/storage', gcsKey ? 'env-template' : 'package.json');
@@ -183,7 +188,12 @@ export function detectStorageLayer(
 
   if (matches.length === 0) {
     return {
-      layer: { detected: 'unknown', alternatives: ['local', 's3', 'r2', 'supabase'], confidence: 'unknown', evidence },
+      layer: {
+        detected: 'unknown',
+        alternatives: ['local', 's3', 'r2', 'supabase', 'vercel-blob', 'gcs'],
+        confidence: 'unknown',
+        evidence,
+      },
       ambiguous: [],
     };
   }

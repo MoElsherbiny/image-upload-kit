@@ -60,7 +60,7 @@ export function createCliProgram(): ZeroDepCliProgram {
       .command(cmdName)
       .description('Interactive setup for framework, storage, dependencies, and optional scaffolds')
       .option('-f, --framework <fw>', 'Target framework (react|vue|angular|react-native|server|client)')
-      .option('-s, --storage <adapter>', 'Storage adapter (local|s3|supabase|memory)')
+      .option('-s, --storage <adapter>', 'Storage adapter (local|s3|supabase|vercel-blob|gcs|memory)')
       .option('-p, --pm <pm>', 'Package manager (npm|pnpm|yarn|bun)')
       .option('-y, --yes', 'Accept detected defaults without interactive prompts', false)
       .option('--no-install', 'Print install command and starter imports without running install')

@@ -61,6 +61,22 @@ export const STORAGE_CAPABILITIES: Readonly<
     compatibilityNotes:
       'Native createSupabaseStorageAdapter. Keep SUPABASE_SERVICE_ROLE_KEY strictly server-side.',
   },
+  'vercel-blob': {
+    id: 'vercel-blob',
+    displayName: 'Vercel Blob',
+    supportLevel: 'native',
+    nativeAdapterAvailable: true,
+    requiresCustomAdapter: false,
+    supportsPrivateObjects: false,
+    supportsSignedUploads: false,
+    supportsSignedDownloads: false,
+    supportsDeletion: true,
+    supportsMultipartUploads: false,
+    requiredDependencies: ['@vercel/blob'],
+    requiredEnvironmentVariables: ['BLOB_READ_WRITE_TOKEN'],
+    compatibilityNotes:
+      'Native createVercelBlobStorageAdapter using @vercel/blob. Keep BLOB_READ_WRITE_TOKEN strictly server-side; blobs are public by URL.',
+  },
   memory: {
     id: 'memory',
     displayName: 'In-Memory Storage',
@@ -189,14 +205,14 @@ export const STORAGE_CAPABILITIES: Readonly<
   gcs: {
     id: 'gcs',
     displayName: 'Google Cloud Storage',
-    supportLevel: 'custom-adapter-required',
-    nativeAdapterAvailable: false,
-    requiresCustomAdapter: true,
+    supportLevel: 'native',
+    nativeAdapterAvailable: true,
+    requiresCustomAdapter: false,
     supportsPrivateObjects: true,
-    supportsSignedUploads: true,
+    supportsSignedUploads: false,
     supportsSignedDownloads: true,
     supportsDeletion: true,
-    supportsMultipartUploads: true,
+    supportsMultipartUploads: false,
     requiredDependencies: ['@google-cloud/storage'],
     requiredEnvironmentVariables: [
       'GCS_PROJECT_ID',
@@ -204,7 +220,7 @@ export const STORAGE_CAPABILITIES: Readonly<
       'GOOGLE_APPLICATION_CREDENTIALS',
     ],
     compatibilityNotes:
-      'No native GCS adapter ships in img-upload-kit. Implement the StorageAdapter interface using @google-cloud/storage (scaffold provided) or use GCS S3 interoperability HMAC keys.',
+      'Native createGcsStorageAdapter using @google-cloud/storage Storage client (supports V4 signed downloads and healthCheck).',
   },
   'azure-blob': {
     id: 'azure-blob',

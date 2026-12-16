@@ -190,7 +190,7 @@ describe.skipIf(!hasBin)('E2E CLI Workflows (dist/bin.js)', () => {
     expect(cfReport.issues.some((i) => i.code === 'SHARP_INCOMPATIBLE_RUNTIME' && i.severity === 'error')).toBe(true);
   }, 45_000);
 
-  it('scaffolds frontend-only Vite React (no sharp) and Express + GCS honest custom StorageAdapter', async () => {
+  it('scaffolds frontend-only Vite React (no sharp) and Express + native GCS StorageAdapter', async () => {
     const viteDir = await makeTempProject(
       { name: 'vite-react-spa', private: true, dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' }, devDependencies: { vite: '^6.0.0' } },
       { 'vite.config.ts': 'export default {};\n' },
@@ -217,15 +217,16 @@ describe.skipIf(!hasBin)('E2E CLI Workflows (dist/bin.js)', () => {
       input: new PassThrough(),
       output: new PassThrough(),
     });
-    expect(programmatic.storage).toBe('custom');
+    expect(programmatic.storage).toBe('gcs');
 
     const gcsInit = await execBin(['init', '--yes', '--no-install', '--scaffold'], gcsDir);
     expect(gcsInit.code).toBe(0);
-    expect(gcsInit.stdout).toContain('Google Cloud Storage (Custom StorageAdapter)');
+    expect(gcsInit.stdout).toContain('Google Cloud Storage');
+    expect(gcsInit.stdout).toContain('createGcsStorageAdapter');
 
     const gcsStorageFile = await fs.readFile(path.join(gcsDir, 'src/lib/upload-storage.ts'), 'utf8');
     expect(gcsStorageFile).toContain('@google-cloud/storage');
-    expect(gcsStorageFile).toContain('StorageAdapter');
+    expect(gcsStorageFile).toContain('createGcsStorageAdapter');
     expect(gcsStorageFile).not.toContain('createLocalFsStorageAdapter');
     expect(existsSync(path.join(gcsDir, 'src/server/upload-handler.ts'))).toBe(true);
   }, 45_000);

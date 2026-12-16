@@ -149,7 +149,7 @@ describe('CLI generators, env safety, AGENTS.md markers & transactional FS', () 
     expect(routeFile?.content).toContain("export const runtime = 'nodejs'");
     expect(storageFile?.content).toContain('createS3StorageAdapter');
 
-    // GCS custom StorageAdapter scaffold
+    // GCS native StorageAdapter scaffold
     const gcsDir = await makeTempDir();
     await fs.writeFile(
       path.join(gcsDir, 'package.json'),
@@ -164,8 +164,26 @@ describe('CLI generators, env safety, AGENTS.md markers & transactional FS', () 
       planDependencies(gcsReport, gcsRec),
     );
     const gcsStorage = gcsPlan.find((f) => f.relativePath === 'src/lib/upload-storage.ts');
-    expect(gcsStorage?.content).toContain('StorageAdapter');
+    expect(gcsStorage?.content).toContain('createGcsStorageAdapter');
     expect(gcsStorage?.content).toContain('@google-cloud/storage');
+
+    // Vercel Blob native StorageAdapter scaffold
+    const vbDir = await makeTempDir();
+    await fs.writeFile(
+      path.join(vbDir, 'package.json'),
+      JSON.stringify({ dependencies: { next: '15.0.0', react: '19.0.0', '@vercel/blob': '^1.0.0' } }),
+      'utf8',
+    );
+    const vbReport = await detectProject(vbDir);
+    const vbRec = resolveArchitecture(vbReport);
+    const vbPlan = await buildScaffoldPlan(
+      vbReport,
+      vbRec,
+      planDependencies(vbReport, vbRec),
+    );
+    const vbStorage = vbPlan.find((f) => f.relativePath === 'src/lib/upload-storage.ts');
+    expect(vbStorage?.content).toContain('createVercelBlobStorageAdapter');
+    expect(vbStorage?.content).toContain('@vercel/blob');
 
     // Cloudflare Workers edge advisory (no Sharp storage file)
     const workerDir = await makeTempDir();
