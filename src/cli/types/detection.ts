@@ -42,6 +42,7 @@ export type StorageProviderId =
   | 's3'
   | 'r2'
   | 'supabase'
+  | 'vercel-blob'
   | 'minio'
   | 'spaces'
   | 'b2'

@@ -51,7 +51,7 @@ describe('CLI init storage reporting for detected cloud & custom-adapter provide
     }
   });
 
-  it('reports custom storage (not local) and prints custom StorageAdapter guidance for Express + @google-cloud/storage', async () => {
+  it('reports native gcs and vercel-blob storage with starter imports for detected SDKs', async () => {
     const dir = await makeFixture({
       name: 'express-gcs-fixture',
       dependencies: {
@@ -73,13 +73,34 @@ describe('CLI init storage reporting for detected cloud & custom-adapter provide
 
     expect(result.cancelled).toBe(false);
     expect(result.framework).toBe('server');
-    expect(result.storage).toBe('custom');
-    expect(result.storage).not.toBe('local');
+    expect(result.storage).toBe('gcs');
 
     const printed = output.getOutput();
-    expect(printed).toContain('Google Cloud Storage (Custom StorageAdapter)');
-    expect(printed).toContain("import type { StorageAdapter } from 'img-upload-kit/storage';");
+    expect(printed).toContain('Google Cloud Storage');
+    expect(printed).toContain("import { createGcsStorageAdapter } from 'img-upload-kit/storage';");
     expect(printed).not.toContain('createLocalFsStorageAdapter');
+
+    const vbDir = await makeFixture({
+      name: 'next-vercel-blob-fixture',
+      dependencies: {
+        next: '^15.0.0',
+        react: '^19.0.0',
+        'react-dom': '^19.0.0',
+        '@vercel/blob': '^1.0.0',
+      },
+    });
+    const vbStreams = createCapturedStreams();
+    const vbRes = await runInteractiveInit({
+      cwd: vbDir,
+      yes: true,
+      install: false,
+      input: vbStreams.input,
+      output: vbStreams.output,
+    });
+    expect(vbRes.storage).toBe('vercel-blob');
+    expect(vbStreams.output.getOutput()).toContain(
+      "import { createVercelBlobStorageAdapter } from 'img-upload-kit/storage';",
+    );
   });
 
   it('reports custom storage honestly for Azure Blob and Firebase Storage fixtures', async () => {

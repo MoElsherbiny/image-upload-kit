@@ -23,7 +23,7 @@ npx img-upload-kit init [options]
 | Flag | Description |
 | --- | --- |
 | `-f, --framework <fw>` | Target platform: `react` (`nextjs`), `vue` (`nuxt`), `angular` (`ng`), `react-native` (`expo`/`rn`), `server` (`node`/`edge`/`hono`/`express`), or `client` (`headless`/`vanilla`). |
-| `-s, --storage <adapter>` | Storage adapter: `local` (`fs`/`disk`), `s3` (`r2`/`aws`/`cloudflare`), `supabase` (`sb`), or `memory` (`mem`). |
+| `-s, --storage <adapter>` | Storage adapter: `local` (`fs`/`disk`), `s3` (`r2`/`aws`/`cloudflare`), `supabase` (`sb`), `vercel-blob` (`vercel`/`blob`), `gcs` (`google`/`gcp`), or `memory` (`mem`). |
 | `-p, --pm <pm>` | Package manager override (`npm \| pnpm \| yarn \| bun`). |
 | `-y, --yes` | Accept detected defaults without interactive prompts. |
 | `--no-install` | Print the install command and starter imports without running package installation. |
@@ -105,9 +105,9 @@ The CLI reports storage capabilities transparently across three tiers:
 
 | Tier | Provider IDs | CLI & Runtime Behavior |
 | --- | --- | --- |
-| **Native Built-In** | `local`, `s3`, `supabase`, `memory` | Uses built-in factories from `img-upload-kit/storage` (`createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createMemoryStorageAdapter`). |
+| **Native Built-In** | `local`, `s3`, `supabase`, `vercel-blob`, `gcs`, `memory` | Uses built-in factories from `img-upload-kit/storage` (`createLocalFsStorageAdapter`, `createS3StorageAdapter`, `createSupabaseStorageAdapter`, `createVercelBlobStorageAdapter`, `createGcsStorageAdapter`, `createMemoryStorageAdapter`). |
 | **Verified S3-Compatible** | `r2`, `minio`, `spaces`, `b2`, `custom-s3` | Uses `createS3StorageAdapter` + `@aws-sdk/client-s3` configured with the provider's S3 endpoint (`region: 'auto'` for R2, `forcePathStyle: true` for MinIO). |
-| **Custom `StorageAdapter` Scaffold** | `gcs`, `azure-blob`, `firebase` | No built-in adapter ships in core; CLI reports `storage: 'custom'` and `--scaffold` generates a typed `createStorageAdapter(...)` wrapper for `@google-cloud/storage`, `@azure/storage-blob`, or `firebase-admin`. |
+| **Custom `StorageAdapter` Scaffold** | `azure-blob`, `firebase` | No built-in adapter ships in core; CLI reports `storage: 'custom'` and `--scaffold` generates a typed `StorageAdapter` wrapper for `@azure/storage-blob` or `firebase-admin`. |
 
 ---
 

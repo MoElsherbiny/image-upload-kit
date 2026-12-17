@@ -5,10 +5,16 @@ import type { PackageManagerName } from './types/detection';
 
 export type { PackageManagerName };
 export type InitFramework = 'react' | 'vue' | 'angular' | 'react-native' | 'server' | 'client';
-export type BuiltinInitStorageAdapter = 'local' | 's3' | 'supabase' | 'memory';
+export type BuiltinInitStorageAdapter =
+  | 'local'
+  | 's3'
+  | 'supabase'
+  | 'vercel-blob'
+  | 'gcs'
+  | 'memory';
 /**
  * `'custom'` is reported when the detector finds a provider without a built-in adapter
- * (GCS, Azure Blob, Firebase) and the scaffold uses a custom `StorageAdapter`.
+ * (Azure Blob, Firebase) and the scaffold uses a custom `StorageAdapter`.
  */
 export type InitStorageAdapter = BuiltinInitStorageAdapter | 'custom';
 
@@ -32,6 +38,8 @@ export const STORAGE_OPTIONS: ReadonlyArray<SelectOption<InitStorageAdapter>> = 
   { value: 'local', label: 'Local Filesystem', hint: 'createLocalFsStorageAdapter (./public/uploads — zero cloud keys)' },
   { value: 's3', label: 'AWS S3 / Cloudflare R2', hint: 'createS3StorageAdapter + direct presigned PUT uploads' },
   { value: 'supabase', label: 'Supabase Storage', hint: 'createSupabaseStorageAdapter' },
+  { value: 'vercel-blob', label: 'Vercel Blob', hint: 'createVercelBlobStorageAdapter (@vercel/blob)' },
+  { value: 'gcs', label: 'Google Cloud Storage', hint: 'createGcsStorageAdapter (@google-cloud/storage)' },
   { value: 'memory', label: 'In-Memory Adapter', hint: 'createMemoryStorageAdapter (testing & ephemeral sandboxes)' },
 ];
 
@@ -84,9 +92,11 @@ export function normalizeStorageOption(raw?: string): BuiltinInitStorageAdapter 
   if (v === 'local' || v === 'fs' || v === 'disk' || v === 'filesystem') return 'local';
   if (v === 's3' || v === 'r2' || v === 'aws' || v === 'cloudflare') return 's3';
   if (v === 'supabase' || v === 'sb') return 'supabase';
+  if (v === 'vercel-blob' || v === 'vercel' || v === 'blob') return 'vercel-blob';
+  if (v === 'gcs' || v === 'google' || v === 'gcp') return 'gcs';
   if (v === 'memory' || v === 'mem') return 'memory';
   throw new Error(
-    `Invalid --storage "${raw}". Expected one of: local, s3, supabase, memory.`,
+    `Invalid --storage "${raw}". Expected one of: local, s3, supabase, vercel-blob, gcs, memory.`,
   );
 }
 
@@ -189,11 +199,14 @@ export function resolvePackagesToInstall(
     required.push('sharp');
   }
 
-  if (storage === 's3' && !installed.has('@aws-sdk/client-s3')) {
-    required.push('@aws-sdk/client-s3');
-  } else if (storage === 'supabase' && !installed.has('@supabase/supabase-js')) {
-    required.push('@supabase/supabase-js');
-  }
+  const storageSdk: Partial<Record<InitStorageAdapter, string>> = {
+    s3: '@aws-sdk/client-s3',
+    supabase: '@supabase/supabase-js',
+    'vercel-blob': '@vercel/blob',
+    gcs: '@google-cloud/storage',
+  };
+  const sdk = storageSdk[storage];
+  if (sdk && !installed.has(sdk)) required.push(sdk);
 
   return Array.from(new Set(required));
 }
@@ -230,6 +243,15 @@ export function buildStorageChoices(
   );
 }
 
+const STORAGE_IMPORT_BY_ADAPTER: Record<BuiltinInitStorageAdapter, string> = {
+  local: "import { createLocalFsStorageAdapter } from 'img-upload-kit/storage';",
+  s3: "import { createS3StorageAdapter } from 'img-upload-kit/storage';",
+  supabase: "import { createSupabaseStorageAdapter } from 'img-upload-kit/storage';",
+  'vercel-blob': "import { createVercelBlobStorageAdapter } from 'img-upload-kit/storage';",
+  gcs: "import { createGcsStorageAdapter } from 'img-upload-kit/storage';",
+  memory: "import { createMemoryStorageAdapter } from 'img-upload-kit/storage';",
+};
+
 export function buildStarterSnippet(
   framework: InitFramework,
   storage: InitStorageAdapter,
@@ -238,13 +260,7 @@ export function buildStarterSnippet(
   const storageImport =
     storage === 'custom'
       ? `import type { StorageAdapter } from 'img-upload-kit/storage'; // ${customProviderName ?? 'Detected provider'}: no built-in adapter — implement a custom StorageAdapter (docs/STORAGE_ADAPTERS.md)`
-      : storage === 's3'
-      ? "import { createS3StorageAdapter } from 'img-upload-kit/storage';"
-      : storage === 'supabase'
-        ? "import { createSupabaseStorageAdapter } from 'img-upload-kit/storage';"
-        : storage === 'memory'
-          ? "import { createMemoryStorageAdapter } from 'img-upload-kit/storage';"
-          : "import { createLocalFsStorageAdapter } from 'img-upload-kit/storage';";
+      : STORAGE_IMPORT_BY_ADAPTER[storage];
 
   if (framework === 'vue') {
     return [

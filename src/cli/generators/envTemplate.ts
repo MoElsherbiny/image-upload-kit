@@ -25,6 +25,9 @@ const STORAGE_ENV_SPECS: Readonly<Record<StorageProviderId, readonly EnvEntrySpe
     { key: 'SUPABASE_SERVICE_ROLE_KEY', placeholder: 'your-supabase-service-role-key', serverOnly: true },
     { key: 'SUPABASE_STORAGE_BUCKET', placeholder: 'uploads', serverOnly: true },
   ],
+  'vercel-blob': [
+    { key: 'BLOB_READ_WRITE_TOKEN', placeholder: 'vercel_blob_rw_your_token', serverOnly: true },
+  ],
   minio: [
     { key: 'MINIO_ENDPOINT', placeholder: 'http://localhost:9000', serverOnly: true },
     { key: 'MINIO_BUCKET', placeholder: 'uploads', serverOnly: true },

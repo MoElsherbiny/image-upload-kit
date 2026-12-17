@@ -155,6 +155,45 @@ export function buildStorageAdapterFile(storage: StorageProviderId): {
     };
   }
 
+  if (storage === 'vercel-blob') {
+    return {
+      relativePath: 'src/lib/upload-storage.ts',
+      description: 'Vercel Blob StorageAdapter configuration',
+      content: [
+        "import { del, head, list, put } from '@vercel/blob';",
+        "import { createVercelBlobStorageAdapter } from 'img-upload-kit/storage';",
+        '',
+        'export const uploadStorage = createVercelBlobStorageAdapter(',
+        '  { put, del, head, list },',
+        '  {',
+        '    token: process.env.BLOB_READ_WRITE_TOKEN,',
+        '  },',
+        ');',
+        '',
+      ].join('\n'),
+    };
+  }
+
+  if (storage === 'gcs') {
+    return {
+      relativePath: 'src/lib/upload-storage.ts',
+      description: 'Google Cloud Storage StorageAdapter configuration',
+      content: [
+        "import { Storage } from '@google-cloud/storage';",
+        "import { createGcsStorageAdapter } from 'img-upload-kit/storage';",
+        '',
+        'const gcs = new Storage({',
+        '  projectId: process.env.GCS_PROJECT_ID || undefined,',
+        '});',
+        '',
+        'export const uploadStorage = createGcsStorageAdapter(gcs, {',
+        '  healthCheckBucket: process.env.GCS_BUCKET || undefined,',
+        '});',
+        '',
+      ].join('\n'),
+    };
+  }
+
   if (storage === 'memory') {
     return {
       relativePath: 'src/lib/upload-storage.ts',
@@ -168,13 +207,8 @@ export function buildStorageAdapterFile(storage: StorageProviderId): {
     };
   }
 
-  if (storage === 'gcs' || storage === 'azure-blob' || storage === 'firebase') {
-    const sdkName =
-      storage === 'gcs'
-        ? '@google-cloud/storage'
-        : storage === 'azure-blob'
-          ? '@azure/storage-blob'
-          : 'firebase-admin/storage';
+  if (storage === 'azure-blob' || storage === 'firebase') {
+    const sdkName = storage === 'azure-blob' ? '@azure/storage-blob' : 'firebase-admin/storage';
     return {
       relativePath: 'src/lib/upload-storage.ts',
       description: `Custom StorageAdapter scaffold for ${storage}`,

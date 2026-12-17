@@ -21,42 +21,10 @@ import {
   type StorageProviderId,
 } from '../../src/cli';
 
+import { VIRTUAL_SDK_STUBS } from './virtualSdkStubs';
+
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const virtualRoot = path.join(rootDir, '.virtual-cli-compile');
-
-const VIRTUAL_SDK_STUBS = `
-declare module '@aws-sdk/client-s3' {
-  export interface S3ClientConfig {
-    region?: string; endpoint?: string; forcePathStyle?: boolean;
-    credentials?: { accessKeyId: string; secretAccessKey: string };
-  }
-  export class PutObjectCommand {
-    constructor(input: { Bucket: string; Key: string; Body: Buffer | Uint8Array; ContentType: string; CacheControl?: string; Metadata?: Record<string, string>; IfNoneMatch?: string });
-  }
-  export class DeleteObjectCommand { constructor(input: { Bucket: string; Key: string }); }
-  export class GetObjectCommand { constructor(input: { Bucket: string; Key: string }); }
-  export class HeadObjectCommand { constructor(input: { Bucket: string; Key: string }); }
-  export class S3Client {
-    constructor(config: S3ClientConfig);
-    send(command: PutObjectCommand | DeleteObjectCommand | HeadObjectCommand): Promise<Record<string, unknown>>;
-    send(command: GetObjectCommand): Promise<{ Body?: Uint8Array }>;
-  }
-}
-declare module '@supabase/supabase-js' {
-  export interface SupabaseBucket {
-    upload(path: string, fileBody: Buffer | Uint8Array, fileOptions?: { contentType?: string; upsert?: boolean; cacheControl?: string; metadata?: Record<string, string> }): Promise<{ data: { path: string } | null; error: { message: string } | null }>;
-    remove(paths: string[]): Promise<{ data?: unknown; error: { message: string } | null }>;
-    getPublicUrl(path: string): { data: { publicUrl: string } };
-  }
-  export interface SupabaseClient { storage: { from(bucket: string): SupabaseBucket }; }
-  export function createClient(url: string, key: string): SupabaseClient;
-}
-declare module 'h3' {
-  export interface H3Event { readonly node?: unknown; }
-  export function toWebRequest(event: H3Event): Request;
-  export function defineEventHandler<T>(handler: (event: H3Event) => T): (event: H3Event) => T;
-}
-`;
 
 const diskSourceFileCache = new Map<string, ts.SourceFile | undefined>();
 const TS_OPTIONS: ts.CompilerOptions = {
@@ -180,6 +148,7 @@ describe('CLI generated templates compile cleanly under strict TypeScript', () =
     'b2',
     'custom-s3',
     'supabase',
+    'vercel-blob',
     'memory',
     'gcs',
     'azure-blob',

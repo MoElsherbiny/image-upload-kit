@@ -81,7 +81,7 @@ function mapDetectedToInitFramework(r: ProjectDetectionReport): {
 
 function mapStorageToInitStorage(storage: StorageProviderId): InitStorageAdapter {
   if (S3_PROVIDERS.has(storage)) return 's3';
-  if (storage === 'supabase' || storage === 'memory') return storage;
+  if (storage === 'supabase' || storage === 'vercel-blob' || storage === 'gcs' || storage === 'memory') return storage;
   if (STORAGE_CAPABILITIES[storage]?.requiresCustomAdapter) return 'custom';
   return 'local';
 }

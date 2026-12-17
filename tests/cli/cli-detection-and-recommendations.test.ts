@@ -43,8 +43,8 @@ describe('CLI 4-layer detection, honest capabilities & recommendations', () => {
     }
   });
 
-  it('enforces honest storage capability metadata (never claims native GCS/Azure/Firebase)', () => {
-    for (const id of ['local', 's3', 'supabase', 'memory'] as const) {
+  it('enforces honest storage capability metadata (native GCS/Vercel Blob; custom Azure/Firebase)', () => {
+    for (const id of ['local', 's3', 'supabase', 'vercel-blob', 'gcs', 'memory'] as const) {
       const cap = getStorageCapability(id);
       expect(cap.supportLevel).toBe('native');
       expect(cap.nativeAdapterAvailable).toBe(true);
@@ -55,7 +55,7 @@ describe('CLI 4-layer detection, honest capabilities & recommendations', () => {
       expect(cap.supportLevel).toBe('verified-s3-compatible');
       expect(cap.requiresCustomAdapter).toBe(false);
     }
-    for (const id of ['gcs', 'azure-blob', 'firebase'] as const) {
+    for (const id of ['azure-blob', 'firebase'] as const) {
       const cap = getStorageCapability(id);
       expect(cap.supportLevel).toBe('custom-adapter-required');
       expect(cap.nativeAdapterAvailable).toBe(false);
@@ -158,14 +158,27 @@ describe('CLI 4-layer detection, honest capabilities & recommendations', () => {
     expect(dep8.toInstall).not.toContain('sharp');
   });
 
-  it('detects GCS, Azure Blob, Firebase, MinIO, and Custom S3 honestly', async () => {
-    // 9. GCS
+  it('detects GCS, Vercel Blob, Azure Blob, Firebase, MinIO, and Custom S3 honestly', async () => {
+    // 9. GCS (native)
     const gcsDir = await makeFixture({
       pkg: { dependencies: { next: '15.0.0', '@google-cloud/storage': '^7.0.0' } },
     });
     const recGcs = resolveArchitecture(await detectProject(gcsDir));
     expect(recGcs.storage).toBe('gcs');
-    expect(recGcs.requiresCustomAdapter).toBe(true);
+    expect(recGcs.requiresCustomAdapter).toBe(false);
+    expect(recGcs.storageCapability.supportLevel).toBe('native');
+
+    // 9b. Vercel Blob (native, detected via package or env template)
+    const vbDir = await makeFixture({
+      pkg: { dependencies: { next: '15.0.0', react: '19.0.0', 'react-dom': '19.0.0' } },
+      files: { '.env.example': 'BLOB_READ_WRITE_TOKEN=vercel_blob_rw_demo\n' },
+    });
+    const dVb = await detectProject(vbDir);
+    const recVb = resolveArchitecture(dVb);
+    expect(recVb.storage).toBe('vercel-blob');
+    expect(recVb.requiresCustomAdapter).toBe(false);
+    expect(recVb.storageCapability.supportLevel).toBe('native');
+    expect(planDependencies(dVb, recVb).toInstall).toContain('@vercel/blob');
 
     // 10. Azure Blob
     const azDir = await makeFixture({
