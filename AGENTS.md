@@ -71,5 +71,6 @@ npm run lint                     # Must pass with zero ESLint errors (enforces m
 npm run build                    # Builds dist/ (ESM, CJS, CLI, .d.ts, .d.cts, dist/styles*.css)
 npm test                         # Must pass all Vitest suites (Node + jsdom + doc-examples-typecheck)
 node scripts/check-dist.mjs      # Verifies 'use client', singletons, dependency graph, and exports
+node scripts/check-sourcemaps.mjs # Fails if a packed file points to a source map missing from the tarball
 npm pack --dry-run               # Verifies clean publish tarball contents (npm run check:pack)
 ```

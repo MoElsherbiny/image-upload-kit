@@ -53,6 +53,9 @@ jobs:
       - name: Verify dist bundle
         run: npm run check:dist
 
+      - name: Verify source map references in the tarball
+        run: npm run check:sourcemaps
+
   verify-windows:
     name: Verify Windows (Node 22)
     runs-on: windows-latest
@@ -87,3 +90,6 @@ jobs:
 
       - name: Verify dist bundle
         run: npm run check:dist
+
+      - name: Verify source map references in the tarball
+        run: npm run check:sourcemaps

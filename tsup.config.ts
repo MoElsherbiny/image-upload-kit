@@ -98,6 +98,14 @@ export default defineConfig(async (options): Promise<Options[]> => {
   };
   const pkgVersion = pkg.version || '2.3.0';
 
+  // Source maps are only emitted for local `tsup --watch` builds. The published
+  // output is unminified and readable on its own, and shipping maps (with their
+  // embedded sources) would roughly double the install size. A build without
+  // maps also carries no `sourceMappingURL` comments, so consumers' bundlers
+  // and devtools never warn about missing .map files. `npm run check:sourcemaps`
+  // guards the tarball against dangling references.
+  const sourcemap = Boolean(options.watch);
+
   return [
     {
       // One build graph for every library entry so that stateful modules
@@ -119,7 +127,7 @@ export default defineConfig(async (options): Promise<Options[]> => {
       format: ['esm', 'cjs'],
       dts: true,
       clean: false,
-      sourcemap: true,
+      sourcemap,
       splitting: true,
       treeshake: false,
       external: PEER_EXTERNALS,
@@ -138,7 +146,7 @@ export default defineConfig(async (options): Promise<Options[]> => {
       format: ['esm', 'cjs'],
       dts: true,
       clean: false,
-      sourcemap: true,
+      sourcemap,
       splitting: false,
       external: PEER_EXTERNALS,
       define: {

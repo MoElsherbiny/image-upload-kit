@@ -45,6 +45,9 @@ jobs:
       - name: Verify dist bundle
         run: npm run check:dist
 
+      - name: Verify source map references in the tarball
+        run: npm run check:sourcemaps
+
       - name: Publish to npm with provenance
         run: |
           PKG_NAME=$(node -p "require('./package.json').name")

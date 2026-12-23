@@ -54,6 +54,7 @@ npm run build
 # 4. Run the full Vitest suite (Node + jsdom) and bundle/tarball checks
 npm test
 npm run check:dist
+npm run check:sourcemaps
 npm pack --dry-run
 ```
 
@@ -73,6 +74,6 @@ All test suites live under `tests/` and follow Vitest's dual-project environment
 
 ## Pull Request Checklist
 
-- [ ] `node scripts/check-max-lines.mjs`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`, and `npm run check:dist` pass with zero errors.
+- [ ] `node scripts/check-max-lines.mjs`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`, `npm run check:dist`, and `npm run check:sourcemaps` pass with zero errors.
 - [ ] Public API additions include strict TypeScript types, unit/integration tests, and verified documentation examples (`npx vitest run tests/packaging/doc-examples-typecheck.test.ts`).
 - [ ] `CHANGELOG.md` and relevant guides (`README.md` or `docs/*.md`) are updated without adding internal planning files to the repository.

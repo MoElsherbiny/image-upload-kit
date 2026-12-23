@@ -293,7 +293,8 @@
     "check:lines": "node scripts/check-max-lines.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "check:pack": "npm pack --dry-run",
-    "prepublishOnly": "npm run typecheck && npm run lint && npm run build && npm run test && npm run check:dist"
+    "check:sourcemaps": "node scripts/check-sourcemaps.mjs",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm run build && npm run test && npm run check:dist && npm run check:sourcemaps"
   },
   "packageManager": "pnpm@9.15.0",
   "pnpm": {
