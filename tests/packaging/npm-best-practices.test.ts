@@ -246,6 +246,7 @@ describe('npm production packaging & docs.npmjs.com best practices', () => {
               p.startsWith('tests/') ||
               p.startsWith('scripts/') ||
               p.startsWith('.github/') ||
+              p.startsWith('.circleci/') ||
               p.startsWith('docs/engineering/') ||
               /^\.env(?:$|\.)/i.test(path.posix.basename(p)),
           ),

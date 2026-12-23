@@ -1,0 +1,175 @@
+version: 2.1
+
+executors:
+  node-docker:
+    parameters:
+      node-version:
+        type: string
+        default: "22.24"
+      resource-class:
+        type: enum
+        enum: ["small", "medium"]
+        default: "medium"
+    docker:
+      - image: cimg/node:<< parameters.node-version >>
+    resource_class: << parameters.resource-class >>
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+commands:
+  activate-pnpm:
+    description: Activate the packageManager-pinned pnpm via Corepack without modifying root-owned paths
+    steps:
+      - run:
+          name: Activate pinned pnpm via Corepack
+          command: |
+            set -euo pipefail
+            mkdir -p "$HOME/.local/bin"
+            corepack enable pnpm --install-directory="$HOME/.local/bin"
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASH_ENV"
+            export PATH="$HOME/.local/bin:$PATH"
+            pnpm --version
+
+  install-dependencies:
+    description: Restore pnpm store cache, activate pinned pnpm, and install frozen dependencies
+    parameters:
+      save-cache:
+        type: boolean
+        default: false
+    steps:
+      - restore_cache:
+          keys:
+            - pnpm-store-v1-{{ arch }}-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-store-v1-{{ arch }}-
+      - activate-pnpm
+      - run:
+          name: Install locked dependencies
+          command: |
+            set -euo pipefail
+            pnpm install --frozen-lockfile --prefer-offline --store-dir /home/circleci/.pnpm-store
+      - when:
+          condition: << parameters.save-cache >>
+          steps:
+            - save_cache:
+                key: pnpm-store-v1-{{ arch }}-{{ checksum "pnpm-lock.yaml" }}
+                paths:
+                  - /home/circleci/.pnpm-store
+
+jobs:
+  static-checks:
+    executor:
+      name: node-docker
+      node-version: "22.24"
+      resource-class: small
+    retention:
+      caches: "7d"
+    steps:
+      - checkout
+      - install-dependencies:
+          save-cache: true
+      - run:
+          name: Typecheck
+          command: pnpm run typecheck
+      - run:
+          name: Lint and max-lines guardrail
+          command: pnpm run lint
+
+  verify:
+    parameters:
+      node-version:
+        type: string
+    executor:
+      name: node-docker
+      node-version: << parameters.node-version >>
+      resource-class: medium
+    steps:
+      - checkout
+      - install-dependencies:
+          save-cache: false
+      - run:
+          name: Build package
+          command: pnpm run build
+      - run:
+          name: Run Vitest suite (Node + jsdom)
+          command: |
+            set -euo pipefail
+            mkdir -p /tmp/test-results/vitest
+            pnpm exec vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/test-results/vitest/junit.xml
+      - store_test_results:
+          path: /tmp/test-results
+      - run:
+          name: Verify dist bundle
+          command: pnpm run check:dist
+      - run:
+          name: Verify tarball source map references
+          command: pnpm run check:sourcemaps
+      - run:
+          name: Verify npm pack dry-run
+          command: pnpm run check:pack
+
+  publish-npm:
+    executor:
+      name: node-docker
+      node-version: "24.24"
+      resource-class: medium
+    steps:
+      - checkout
+      - activate-pnpm
+      - run:
+          name: Clean uncached dependency install for release
+          command: |
+            set -euo pipefail
+            pnpm install --frozen-lockfile
+      - run:
+          name: Build and verify release artifacts
+          command: |
+            set -euo pipefail
+            pnpm run build
+            pnpm run check:dist
+            pnpm run check:sourcemaps
+            pnpm run check:pack
+      - run:
+          name: Publish to npm via OIDC Trusted Publishing
+          command: |
+            set -euo pipefail
+            PKG_NAME=$(node -p "require('./package.json').name")
+            PKG_VERSION=$(node -p "require('./package.json').version")
+            if [ "${CIRCLE_TAG:-}" != "v${PKG_VERSION}" ]; then
+              echo "Tag '${CIRCLE_TAG:-}' does not match package.json version 'v${PKG_VERSION}'." >&2
+              exit 1
+            fi
+            if npm view "${PKG_NAME}@${PKG_VERSION}" version >/dev/null 2>&1; then
+              echo "${PKG_NAME}@${PKG_VERSION} is already published on npm -- skipping duplicate publish."
+              exit 0
+            fi
+            NPM_ID_TOKEN=$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')
+            export NPM_ID_TOKEN
+            npm publish --access public --provenance=false --ignore-scripts
+
+workflows:
+  ci:
+    jobs:
+      - static-checks:
+          name: static-checks-node-22
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - verify:
+          name: verify-node-<< matrix.node-version >>
+          requires:
+            - static-checks-node-22
+          matrix:
+            alias: verify-matrix
+            parameters:
+              node-version: ["20.20", "22.24", "24.24"]
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - publish-npm:
+          requires:
+            - verify-matrix
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+            branches:
+              ignore: /.*/
