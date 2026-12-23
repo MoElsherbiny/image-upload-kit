@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added SvelteKit and hardened Hono (`authorize`, `maxBodyBytes`, `onError`) recipes to `docs/FRAMEWORK_RECIPES.md`.
 
+## [2.3.1] - 2026-12-23
+
+### Fixed
+
+- Published builds no longer end with `//# sourceMappingURL=*.map` comments. 2.3.0 shipped 60 `dist` files that pointed to source maps excluded from the package, so Vite, webpack `source-map-loader` and browser devtools warned about missing maps. The output is unminified, so production builds now emit no source maps; `npm run dev` (`tsup --watch`) still emits them for local debugging.
+
+### Added
+
+- `npm run check:sourcemaps` (`scripts/check-sourcemaps.mjs`): reads the real tarball file list from `npm pack --dry-run --json` and fails if any packed file points to a source map that is not in the tarball. It runs in `prepublishOnly`, CI and the release workflow.
+
 ## [2.3.0] - 2026-11-19
 
 ### Security
