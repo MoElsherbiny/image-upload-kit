@@ -1,9 +1,9 @@
 name: Release
 
+# Automated v* tag releases run on CircleCI via npm OIDC Trusted Publishing
+# (.circleci/config.yml). Keep this workflow as a manual fallback.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
