@@ -219,7 +219,7 @@ describe('npm production packaging & docs.npmjs.com best practices', () => {
     it(
       'packs all required runtime/type/doc artifacts and excludes source, tests, maps, scripts & env files',
       async () => {
-        const { stdout: rawOutput } = await execAsync('npm pack --dry-run --json', {
+        const { stdout: rawOutput } = await execAsync('npm pack --dry-run --json --ignore-scripts', {
           cwd: rootDir,
           encoding: 'utf8',
         });
@@ -268,7 +268,7 @@ describe('npm production packaging & docs.npmjs.com best practices', () => {
           expect(packedSet.has(reqFile), `Expected tarball to contain "${reqFile}"`).toBe(true);
         }
       },
-      30_000,
+      45_000,
     );
   });
 });

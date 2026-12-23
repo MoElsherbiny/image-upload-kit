@@ -39,9 +39,13 @@ describe('findDanglingSourceMaps', () => {
 });
 
 describe.skipIf(!hasDist)('published tarball (run `npm run build` first)', () => {
-  it('has no sourceMappingURL pointing to a file missing from the tarball', () => {
-    const packed = listPackedFiles(rootDir);
-    expect(packed.length).toBeGreaterThan(20);
-    expect(findDanglingSourceMaps(rootDir, packed)).toEqual([]);
-  });
+  it(
+    'has no sourceMappingURL pointing to a file missing from the tarball',
+    () => {
+      const packed = listPackedFiles(rootDir);
+      expect(packed.length).toBeGreaterThan(20);
+      expect(findDanglingSourceMaps(rootDir, packed)).toEqual([]);
+    },
+    45_000,
+  );
 });

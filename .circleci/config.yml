@@ -15,6 +15,10 @@ executors:
     resource_class: << parameters.resource-class >>
     environment:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      NPM_CONFIG_AUDIT: "false"
+      VIPS_CONCURRENCY: "2"
 
 commands:
   activate-pnpm:
@@ -94,7 +98,7 @@ jobs:
           command: |
             set -euo pipefail
             mkdir -p /tmp/test-results/vitest
-            pnpm exec vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/test-results/vitest/junit.xml
+            pnpm exec vitest run --maxWorkers=2 --reporter=default --reporter=junit --outputFile.junit=/tmp/test-results/vitest/junit.xml
       - store_test_results:
           path: /tmp/test-results
       - run:
