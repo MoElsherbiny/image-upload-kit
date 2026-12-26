@@ -77,3 +77,14 @@ All test suites live under `tests/` and follow Vitest's dual-project environment
 - [ ] `node scripts/check-max-lines.mjs`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`, `npm run check:dist`, and `npm run check:sourcemaps` pass with zero errors.
 - [ ] Public API additions include strict TypeScript types, unit/integration tests, and verified documentation examples (`npx vitest run tests/packaging/doc-examples-typecheck.test.ts`).
 - [ ] `CHANGELOG.md` and relevant guides (`README.md` or `docs/*.md`) are updated without adding internal planning files to the repository.
+
+## Publishing a release
+
+1. Merge the reviewed release PR. Wait for CI and Electron to finish on the resulting `main` commit.
+   If Electron did not run because of path filters, dispatch it on `main` from the Actions tab.
+2. Check out the commit and run `node scripts/check-release.mjs <full-commit-sha>`.
+   It checks the latest matching GitHub workflow runs and their jobs. A PR run alone cannot qualify a release.
+3. Only after the check passes, create and push the annotated `vX.Y.Z` tag matching `package.json`.
+   CircleCI repeats the check before requesting the npm publishing token.
+4. If GitHub is unavailable or a job is still running, wait and rerun the failed CircleCI job.
+   If a code change is needed, review it and release a new version. Never move a published tag.
