@@ -58,6 +58,27 @@ jobs:
           npx --no-install tsc --noEmit
           node verify-cli.mjs
           npm run ${{ matrix.packager }}
+      - name: Allow Chromium user namespaces for the packaged test binary
+        if: runner.os == 'Linux'
+        working-directory: examples/electron
+        shell: bash
+        run: |
+          # Ubuntu 24.04 restricts unprivileged user namespaces by executable.
+          # Scope the permission to this test binary on the ephemeral runner.
+          binary="$PWD/dist/builder/linux-unpacked/iuk-electron-example"
+          if [[ "${{ matrix.packager }}" == forge ]]; then
+            binary="$PWD/out/iuk-electron-example-linux-x64/iuk-electron-example"
+          fi
+          test -x "$binary"
+          if [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" == 1 ]]; then
+            sudo apparmor_parser -r <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile iuk-electron-test "$binary" flags=(unconfined) {
+            userns,
+          }
+          EOF
+          fi
       - name: Verify local library, HTTPS, recovery and isolated smoke
         working-directory: examples/electron
         shell: bash
