@@ -86,6 +86,7 @@ export interface EnvTemplateFileInfo {
 }
 
 export interface ProjectDetectionReport {
+  electron?: import('../electron/profile').ElectronProfile;
   cwd: string;
   packageManager: PackageManagerName;
   hasPackageJson: boolean;

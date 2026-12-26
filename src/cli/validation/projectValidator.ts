@@ -1,3 +1,4 @@
+import { diagnoseElectron } from '../electron/profile';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { findPublicSecretEnvLeaks } from '../detection/envInspector';
@@ -27,7 +28,12 @@ export async function validateProjectIntegration(
   ];
 
   // 1. Sharp in incompatible runtime
-  if (!rec.runtimeCapability.supportsSharp && report.installedPackages.includes('sharp')) {
+  if (report.electron) {
+    const result = await diagnoseElectron(cwd, report.electron);
+    checksRun.push('electron');
+    errors.push(...result.errors);
+    warnings.push(...result.warnings);
+  } else if (!rec.runtimeCapability.supportsSharp && report.installedPackages.includes('sharp')) {
     errors.push(
       `sharp is installed in ${rec.runtimeCapability.displayName}, which cannot execute Sharp native binaries. Remove sharp from this workspace and offload processing to a Node.js backend.`,
     );

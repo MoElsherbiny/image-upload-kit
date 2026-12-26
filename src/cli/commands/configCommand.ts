@@ -8,6 +8,7 @@ export interface RedactedConfigSnapshot {
   cwd: string;
   packageManager: string;
   monorepo: { isMonorepo: boolean; tool: string };
+  electron?: import('../electron/profile').ElectronProfile;
   detected: {
     frontend: string;
     backend: string;
@@ -46,6 +47,7 @@ export async function buildRedactedConfigSnapshot(
   const deps = planDependencies(report, rec);
 
   return {
+    electron: report.electron,
     cwd: report.cwd,
     packageManager: report.packageManager,
     monorepo: {

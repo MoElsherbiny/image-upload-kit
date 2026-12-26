@@ -43,7 +43,8 @@ export function planDependencies(
   }
 
   // Server-only packages: NEVER install in frontend-only, RN/Expo, or non-Node runtimes
-  const canInstallServerDeps =
+  if (report.electron?.mode && report.electron.mode !== 'remote') consider('sharp', 'Electron utility process');
+  const canInstallServerDeps = !report.electron &&
     runtimeCapability.supportsSharp &&
     frontend !== 'expo' &&
     frontend !== 'react-native';
@@ -54,7 +55,7 @@ export function planDependencies(
       consider(dep, `Storage SDK for ${storageCapability.displayName}`);
     }
   } else {
-    skippedServerDeps.push('sharp');
+    if (!report.electron?.mode || report.electron.mode === 'remote') skippedServerDeps.push('sharp');
     for (const dep of storageCapability.requiredDependencies) {
       if (!skippedServerDeps.includes(dep)) skippedServerDeps.push(dep);
     }

@@ -12,6 +12,22 @@ npx img-upload-kit@latest -f vue -s r2 --yes
 
 ## 1. Project Setup, Diagnostics & Scaffolding Commands
 
+### Electron apps
+
+Run from the app package or specify its directory with `--cwd`. Preview before creating starter files.
+
+```sh
+npx img-upload-kit init --electron both --packager builder --framework react --scaffold --dry-run
+npx img-upload-kit setup --electron both --packager builder --framework react --scaffold --yes
+npx img-upload-kit config
+npx img-upload-kit doctor
+npx img-upload-kit validate
+```
+
+Choose `remote`, `local` or `both`, and `builder` or `forge`. Renderers include React, Vue, Angular and vanilla (`client`). Use `--no-install` to generate files without installing dependencies. Local and hybrid modes require Sharp in production. Remote mode uses an external HTTPS service. Keep server storage configuration in the backend project.
+
+The scaffold records the choice in `iuk-electron.json` and creates modules under `iuk-electron/`. Follow its README to connect your window and bundler. The CLI checks generated entries and the unpack recipe statically. It does not evaluate dynamic packager code. See [Electron](ELECTRON.md) for actual packaged verification and the sync contract.
+
 ### `init` (alias: `setup`)
 
 Detects your framework, backend runtime, storage provider, and package manager (`npm`, `pnpm`, `yarn`, `bun`), installs only required peer/SDK packages, and optionally scaffolds starter files.

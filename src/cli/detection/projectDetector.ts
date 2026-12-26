@@ -1,3 +1,4 @@
+import { detectElectron } from '../electron/profile';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { detectPackageManager } from '../package-managers/pmDetector';
@@ -19,6 +20,8 @@ interface MinimalPackageJson {
 }
 
 const KNOWN_CONFIG_FILES = [
+  'iuk-electron.json', 'forge.config.js', 'forge.config.cjs', 'forge.config.ts',
+  'electron-builder.yml', 'electron-builder.json', 'electron-builder.yaml',
   'next.config.ts',
   'next.config.mjs',
   'next.config.js',
@@ -96,6 +99,7 @@ export async function detectProject(
   const resolvedCwd = path.resolve(cwd);
   const packages = new Set<string>();
   let hasPackageJson = false;
+  let productionSharp = false;
   let declaredPm: string | undefined;
   let pkgWorkspaces: unknown;
 
@@ -103,6 +107,7 @@ export async function detectProject(
     const raw = await fs.readFile(path.join(resolvedCwd, 'package.json'), 'utf8');
     const pkg = JSON.parse(raw) as MinimalPackageJson;
     hasPackageJson = true;
+    productionSharp = Boolean(pkg.dependencies?.sharp);
     declaredPm = pkg.packageManager;
     pkgWorkspaces = pkg.workspaces;
     for (const group of [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies]) {
@@ -138,6 +143,7 @@ export async function detectProject(
   const monorepo = await detectMonorepo(resolvedCwd, pkgWorkspaces, presentFiles);
 
   return {
+    electron: await detectElectron(resolvedCwd, packages, presentFiles, productionSharp),
     cwd: resolvedCwd,
     packageManager,
     hasPackageJson,

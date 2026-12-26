@@ -78,6 +78,25 @@ export function resolveArchitecture(
   report: ProjectDetectionReport,
   overrides: ArchitectureOverrides = {},
 ): ArchitectureRecommendation {
+  const desktop = report.electron;
+  if (desktop) {
+    const local = desktop.mode === 'local' || desktop.mode === 'both';
+    const remote = desktop.mode !== 'local';
+    const backend = local ? 'node' : 'frontend-only';
+    return {
+      electron: desktop, backend, storage: 'local', storageCapability: getStorageCapability('local'),
+      frontend: desktop.renderer === 'client' ? 'vanilla' : desktop.renderer,
+      runtimeCapability: {
+        ...getRuntimeCapability(backend), displayName: local ? 'Electron utility process' : 'Electron renderer',
+        recommendedHandlerEntry: 'none', notes: 'Keep Node APIs and storage credentials out of the renderer.',
+      },
+      selectedReason: 'Electron processing mode ' + (desktop.mode ?? 'unconfigured'),
+      reusedInfrastructure: [], requiresCustomAdapter: false, requiresSeparateProcessingBackend: remote,
+      processingBackendAdvice: remote ? 'Connect to a trusted HTTPS image handler.' : undefined,
+      requiredEnvVars: [], knownLimitations: [], alternatives: [],
+      securityConsiderations: ['Enable sandbox and context isolation. Validate the IPC sender and frame.'],
+    };
+  }
   const frontend = overrides.frontend ?? report.frontend.detected;
   const backend = overrides.backend ?? report.backend.detected;
   const { storage, reason, reused } = resolveStorageChoice(

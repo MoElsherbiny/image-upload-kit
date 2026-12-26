@@ -1,0 +1,72 @@
+name: Electron
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'examples/electron/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsup.config.ts'
+      - '.github/workflows/electron.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'examples/electron/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsup.config.ts'
+      - '.github/workflows/electron.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  packaged:
+    name: ${{ matrix.os }} · Electron ${{ matrix.major }} · ${{ matrix.packager }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-26-intel, macos-26]
+        major: [43, 44, 45]
+        packager: [builder, forge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Build consumer tarball
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          npm run build
+          npm pack
+          node examples/electron/stage.mjs
+      - name: Install consumer and package
+        working-directory: examples/electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --save-dev electron@${{ matrix.major }}
+          node node_modules/electron/install.js
+          npx --no-install tsc --noEmit
+          node verify-cli.mjs
+          npm run ${{ matrix.packager }}
+      - name: Verify local library, HTTPS, recovery and isolated smoke
+        working-directory: examples/electron
+        shell: bash
+        run: |
+          export IUK_TLS_CERT=loop.pem IUK_TLS_KEY=loop.key
+          MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout loop.key -out loop.pem -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1'
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a node verify.mjs ${{ matrix.packager }}
+          else
+            node verify.mjs ${{ matrix.packager }}
+          fi

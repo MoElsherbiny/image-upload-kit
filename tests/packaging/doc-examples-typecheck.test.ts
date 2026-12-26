@@ -82,6 +82,10 @@ const TS_OPTIONS: ts.CompilerOptions = {
   baseUrl: rootDir,
   paths: {
     'img-upload-kit': ['dist/index.d.ts'],
+    'img-upload-kit/electron': ['dist/electron.d.ts'],
+    'img-upload-kit/electron/main': ['dist/electron-main.d.ts'],
+    'img-upload-kit/electron/preload': ['dist/electron-preload.d.ts'],
+    'img-upload-kit/electron/renderer': ['dist/electron-renderer.d.ts'],
     'img-upload-kit/client': ['dist/client.d.ts'],
     'img-upload-kit/server': ['dist/server.d.ts'],
     'img-upload-kit/server/handler': ['dist/server-handler.d.ts'],
@@ -99,6 +103,18 @@ const TS_OPTIONS: ts.CompilerOptions = {
 };
 
 const baseHost = ts.createCompilerHost(TS_OPTIONS, true);
+// All blocks use the same read-only dependency tree and compiler options.
+function cachedLookup<T>(lookup: (name: string) => T) {
+  const cache = new Map<string,T>();
+  return (name: string) => {
+    if (!cache.has(name)) cache.set(name, lookup(name));
+    return cache.get(name)!;
+  };
+}
+baseHost.fileExists = cachedLookup(baseHost.fileExists);
+baseHost.readFile = cachedLookup(baseHost.readFile);
+if (baseHost.directoryExists) baseHost.directoryExists = cachedLookup(baseHost.directoryExists);
+if (baseHost.realpath) baseHost.realpath = cachedLookup(baseHost.realpath);
 const diskSourceFileCache = new Map<string, ts.SourceFile | undefined>();
 const virtualDir = path.join(rootDir, '.virtual-doc-typecheck');
 

@@ -101,7 +101,7 @@ export async function uploadMultipart(
   endpoint: string,
   source: Blob | File | Uint8Array,
   options: MultipartUploadOptions,
-): Promise<StorageUploadResult> {
+): Promise<StorageUploadResult & { image?: import('../types/upload').UploadedImageData }> {
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const signal = options.signal;
   if (signal?.aborted) {

@@ -7,11 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-26
+
 ### Added
 
+- Electron SDK, example app and CLI setup for local processing, HTTPS uploads, manual upload and opt-in automatic sync.
+- Optional processed image responses from multipart completion with an image uploader.
 - Native `gcs` and `vercel-blob` support in `img-upload-kit/cli`: 4-layer detection recognizes `@vercel/blob` / `BLOB_READ_WRITE_TOKEN` and `@google-cloud/storage` / `GCS_*` as native built-in providers (`createVercelBlobStorageAdapter` and `createGcsStorageAdapter`), `init` accepts `--storage vercel-blob|gcs`, and `--scaffold` generates typed adapter configs and `.env.example` entries with zero runtime dependencies.
 - `createGcsStorageAdapter` in `img-upload-kit/storage`: a structural, zero-runtime-dependency `StorageAdapter` for Google Cloud Storage. Pass `new Storage()` from `@google-cloud/storage`; `bucket` maps to the GCS bucket. Supports `upsert: false` (`ifGenerationMatch: 0`, `EEXIST`), cancellation through the `signal`, `stat`, `exists`, `list` with page-token pagination, `parseUrl`/`deleteByUrl` (`storage.googleapis.com` or `publicBaseUrl` only), `download` with `maxBytes`, V4 signed `createPresignedDownload`, and `healthCheck`. Azure Blob remains on the roadmap.
-- `createVercelBlobStorageAdapter` in `img-upload-kit/storage`: a structural, zero-runtime-dependency `StorageAdapter` for Vercel Blob. Pass `{ put, del, head, list }` from `@vercel/blob`; `bucket` maps to the first path segment. Supports `upsert: false` (`EEXIST`), `signal`, `stat`, `exists`, `list` with cursor pagination, `parseUrl`/`deleteByUrl` (store host or `publicBaseUrl` only), `download` with `maxBytes`, and `healthCheck`. GCS and Azure adapters remain on the roadmap.
+- `createVercelBlobStorageAdapter` in `img-upload-kit/storage`: a structural, zero-runtime-dependency `StorageAdapter` for Vercel Blob. Pass `{ put, del, head, list }` from `@vercel/blob`; `bucket` maps to the first path segment. Supports `upsert: false` (`EEXIST`), `signal`, `stat`, `exists`, `list` with cursor pagination, `parseUrl`/`deleteByUrl` (store host or `publicBaseUrl` only), `download` with `maxBytes`, and `healthCheck`. Azure Blob remains on the roadmap.
 - `animated?: boolean | 'preserve'` on `UploadPresetConfig`, `ImageUploadOptions` and `optimizeImage`: multi-frame GIF and animated WebP uploads keep every frame (re-encoded as animated WebP, scaled down only, no aspect-ratio crop) instead of flattening to frame 0. Bounded by `maxFrames` and a total decoded-pixel guard (`frames x width x height <= limitInputPixels`), size-guarded against output growth, with the static LQIP/BlurHash/edge colors still taken from frame 0. GIF is not in the default `allowedFormats`, so add `image/gif` to a preset or upload to accept it. Animated AVIF output is not supported.
 
 ### Documentation

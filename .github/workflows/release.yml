@@ -10,7 +10,12 @@ permissions:
   id-token: write
 
 jobs:
+  electron:
+    uses: ./.github/workflows/electron.yml
+    permissions:
+      contents: read
   publish:
+    needs: electron
     name: Build & Publish to npm
     runs-on: ubuntu-latest
     steps:

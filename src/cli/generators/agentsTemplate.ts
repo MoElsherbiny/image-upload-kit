@@ -14,6 +14,14 @@ export function buildAgentsManagedSection(
   rec: ArchitectureRecommendation,
   deps: DependencyPlan,
 ): string {
+  if (report.electron) return [
+    '## img-upload-kit Integration Guide',
+    'Electron renderer: ' + report.electron.renderer + '. Processing: ' + (report.electron.mode ?? 'unconfigured') + '.',
+    'Keep context isolation and sandbox enabled. Use only named preload operations.',
+    'Keep Sharp in the utility process. Bundle preload into a single script with Electron external.',
+    'Use explicit HTTPS endpoints. Keep credentials outside renderer code and queue records.',
+    'Check setup with img-upload-kit doctor and validate. Test the packaged app after changes.',
+  ].join('\n');
   const clientImport = resolveClientImport(rec.frontend);
   const serverImport = rec.runtimeCapability.recommendedHandlerEntry;
 

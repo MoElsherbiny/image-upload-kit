@@ -53,6 +53,11 @@ import {
   resolveArchitecture,
 } from 'img-upload-kit/cli';
 
+export { createDesktopLibrary } from 'img-upload-kit/electron/main';
+export { createImageBridge } from 'img-upload-kit/electron/preload';
+export { createElectronUploader } from 'img-upload-kit/electron/renderer';
+export type { DesktopImage } from 'img-upload-kit/electron';
+
 export const presetWidth: number = STANDARD_PRESETS.avatar.maxDimensions?.width ?? 512;
 export const resizeTransform = createClientResizeTransform({ maxWidth: 1600 });
 export const memoryStorage = createMemoryStorageAdapter();

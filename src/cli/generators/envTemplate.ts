@@ -76,6 +76,7 @@ const STORAGE_ENV_SPECS: Readonly<Record<StorageProviderId, readonly EnvEntrySpe
 export function buildEnvEntriesForRecommendation(
   recommendation: ArchitectureRecommendation,
 ): EnvEntrySpec[] {
+  if (recommendation.electron) return [];
   const entries: EnvEntrySpec[] = [];
 
   if (recommendation.backend === 'frontend-only') {

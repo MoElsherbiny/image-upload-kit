@@ -3,7 +3,7 @@
 # img-upload-kit
 
 **Drop-in image uploads that arrive optimized.**
-Upload, crop, compress to AVIF/WebP and show a blur-up placeholder in React, Vue, Angular and React Native, with one server route.
+Upload, crop, compress to AVIF/WebP and show a blur-up placeholder in React, Vue, Angular and React Native. Electron apps can also process images offline or sync them over HTTPS.
 
 [![npm version](https://img.shields.io/npm/v/img-upload-kit?color=0284c7)](https://www.npmjs.com/package/img-upload-kit)
 [![npm downloads](https://img.shields.io/npm/dm/img-upload-kit?color=0284c7)](https://www.npmjs.com/package/img-upload-kit)
@@ -254,6 +254,10 @@ Pick a visual role and the kit applies sensible size, crop and quality limits. Y
 | `story` | ≤ 1080×1920 | `9:16` smart | Stories, Reels, mobile covers |
 | `logo` | ≤ 800×800 | fit | Logos (`allowSvg: true` for sanitized SVG) |
 | `original` | ≤ 4096×4096 | fit | Archival master copies |
+
+## Electron desktop apps
+
+Use [the Electron guide](https://github.com/MoElsherbiny/image-upload-kit/blob/v2.4.0/docs/ELECTRON.md) and [example app](https://github.com/MoElsherbiny/image-upload-kit/tree/v2.4.0/examples/electron) to process one or more images offline, upload to an HTTPS backend, or enable manual and opt-in automatic sync. Local processing uses Sharp in a utility process and returns a color, tiny WebP preview, optional BlurHash and responsive variants for each image.
 
 ## Package entry points
 

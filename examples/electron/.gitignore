@@ -1,0 +1,9 @@
+build/
+out/
+dist/
+package-lock.json
+demo-receipts/
+*.key
+*.pem
+kit.tgz
+.consumer-*/

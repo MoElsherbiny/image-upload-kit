@@ -1,3 +1,5 @@
+import { setupDesktop } from './electron/setup';
+import type { DesktopMode, Packager } from './electron/profile';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -20,11 +22,11 @@ import {
 import type {
   BackendRuntime, FrontendFramework, ProjectDetectionReport, StorageProviderId,
 } from './types/detection';
-
 export * from './detect';
-
 export interface RunInitOptions {
   cwd?: string;
+  electron?: DesktopMode;
+  packager?: Packager;
   framework?: InitFramework;
   storage?: InitStorageAdapter;
   pm?: PackageManagerName;
@@ -35,9 +37,8 @@ export interface RunInitOptions {
   version?: string;
   input?: Readable & { isTTY?: boolean; setRawMode?: (mode: boolean) => void };
   output?: Writable & { isTTY?: boolean };
-  execInstall?: (pm: PackageManagerName, packages: readonly string[], cwd: string) => Promise<void>;
+  execInstall?: (pm: PackageManagerName, packages: readonly string[], cwd: string, dev?: boolean) => Promise<void>;
 }
-
 export interface RunInitResult {
   cancelled: boolean;
   framework: InitFramework;
@@ -49,13 +50,11 @@ export interface RunInitResult {
   dryRun?: boolean;
   scaffoldedFiles?: string[];
 }
-
 const SAFE_PKG_SPEC_RE = /^[@a-z0-9._/-]+$/i;
 const S3_PROVIDERS = new Set<StorageProviderId>(['s3', 'r2', 'minio', 'spaces', 'b2', 'custom-s3']);
 const INIT_TO_FRONTEND: Record<InitFramework, FrontendFramework> = {
   react: 'react', vue: 'vue', angular: 'angular', 'react-native': 'expo', server: 'none', client: 'vanilla',
 };
-
 function mapDetectedToInitFramework(r: ProjectDetectionReport): {
   framework: InitFramework;
   detectedFrameworkName: string | null;
@@ -78,14 +77,12 @@ function mapDetectedToInitFramework(r: ProjectDetectionReport): {
   if (be !== 'none' && be !== 'frontend-only') return { framework: 'server', detectedFrameworkName: 'Node.js Server' };
   return { framework: 'react', detectedFrameworkName: null };
 }
-
 function mapStorageToInitStorage(storage: StorageProviderId): InitStorageAdapter {
   if (S3_PROVIDERS.has(storage)) return 's3';
   if (storage === 'supabase' || storage === 'vercel-blob' || storage === 'gcs' || storage === 'memory') return storage;
   if (STORAGE_CAPABILITIES[storage]?.requiresCustomAdapter) return 'custom';
   return 'local';
 }
-
 function resolveOverridesForInit(
   detected: ProjectDetectionReport,
   selectedFramework: InitFramework,
@@ -111,7 +108,6 @@ function resolveOverridesForInit(
   }
   return { frontend, backend, storage };
 }
-
 function cancelledResult(
   framework: InitFramework,
   storage: InitStorageAdapter,
@@ -121,7 +117,6 @@ function cancelledResult(
 ): RunInitResult {
   return { cancelled: true, framework, storage, pm, packages, installCommand, installed: false };
 }
-
 async function ensurePackageJson(cwd: string): Promise<boolean> {
   const pkgPath = path.join(cwd, 'package.json');
   try {
@@ -138,12 +133,13 @@ async function ensurePackageJson(cwd: string): Promise<boolean> {
     return true;
   }
 }
-
-function defaultExecInstall(pm: PackageManagerName, packages: readonly string[], cwd: string): Promise<void> {
+function defaultExecInstall(pm: PackageManagerName, packages: readonly string[], cwd: string, dev?: boolean): Promise<void> {
   for (const pkg of packages) {
     if (!SAFE_PKG_SPEC_RE.test(pkg)) return Promise.reject(new Error(`Invalid package specifier: ${pkg}`));
   }
   const args = pm === 'npm' ? ['i', ...packages] : ['add', ...packages];
+  if (dev) args.push('-D');
+  else if (pm === 'npm' && packages.includes('sharp')) args.push('--save-prod');
   const fullCmd = `${pm} ${args.join(' ')}`;
   return new Promise<void>((resolve, reject) => {
     const child =
@@ -157,7 +153,6 @@ function defaultExecInstall(pm: PackageManagerName, packages: readonly string[],
     });
   });
 }
-
 export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<RunInitResult> {
   const cwd = opts.cwd ?? process.cwd();
   const output = opts.output ?? process.stdout;
@@ -165,15 +160,15 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
   const nonInteractive = Boolean(opts.yes);
   const detected = await detectProject(cwd);
   const pm = normalizePmOption(opts.pm) ?? detected.packageManager;
+  if (opts.electron !== undefined || detected.electron || opts.packager !== undefined)
+    return setupDesktop(opts, detected, pm, opts.execInstall ?? defaultExecInstall);
   const explicitFramework = normalizeFrameworkOption(opts.framework);
   const explicitStorage = normalizeStorageOption(opts.storage);
   const detectedFw = mapDetectedToInitFramework(detected);
-
-  renderCliIntro(`img-upload-kit v${opts.version ?? '2.3.0'}`, 'Interactive Framework & Storage Setup', output);
+  renderCliIntro(`img-upload-kit v${opts.version ?? '2.4.0'}`, 'Interactive Framework & Storage Setup', output);
   if (detectedFw.detectedFrameworkName) {
     renderCliStep('Detected environment', `${detectedFw.detectedFrameworkName} (${pm})`, output);
   }
-
   const frameworkChoices = BASE_FRAMEWORK_OPTIONS.map((opt) =>
     detectedFw.detectedFrameworkName && opt.value === detectedFw.framework ? { ...opt, badge: 'Detected' } : opt,
   );
@@ -188,7 +183,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
       nonInteractive,
     }));
   if (!selectedFramework) return cancelledResult(detectedFw.framework, 'local', pm);
-
   const prelimOverrides = resolveOverridesForInit(detected, selectedFramework, detectedFw.framework, explicitStorage);
   const prelimRec = resolveArchitecture(detected, prelimOverrides);
   const defaultStorage = mapStorageToInitStorage(prelimRec.storage);
@@ -196,7 +190,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
     selectedFramework !== 'react-native' &&
     selectedFramework !== 'client' &&
     prelimRec.runtimeCapability.supportsSharp;
-
   let selectedStorage: InitStorageAdapter = explicitStorage ?? defaultStorage;
   if (!explicitStorage && needsStoragePrompt) {
     const storageChoices = buildStorageChoices(
@@ -215,7 +208,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
     if (!chosenStorage) return cancelledResult(selectedFramework, defaultStorage, pm);
     selectedStorage = chosenStorage;
   }
-
   const finalStorage: StorageProviderId | undefined =
     explicitStorage ??
     (selectedStorage !== defaultStorage && selectedStorage !== 'custom' ? selectedStorage : undefined);
@@ -225,7 +217,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
   const packages = depPlan.toInstall;
   const installCommand =
     depPlan.installCommand || buildInstallCommand(pm, packages.length > 0 ? packages : ['img-upload-kit']);
-
   let shouldInstall = opts.install;
   if (shouldInstall === undefined) {
     const mode = await promptSelect<'install' | 'print'>({
@@ -242,7 +233,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
     if (!mode) return cancelledResult(selectedFramework, selectedStorage, pm, packages, installCommand);
     shouldInstall = mode === 'install';
   }
-
   let installed = false;
   if (shouldInstall && packages.length > 0 && !opts.dryRun) {
     if (await ensurePackageJson(cwd)) renderCliStep('Initialized project', 'created package.json', output);
@@ -252,7 +242,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
   } else if (shouldInstall && opts.dryRun) {
     renderCliStep('Dry run', `would run "${installCommand}"`, output);
   }
-
   let scaffoldedFiles: string[] | undefined;
   if (opts.scaffold) {
     const planned = await buildScaffoldPlan(detected, rec, depPlan);
@@ -262,7 +251,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
       renderCliStep(opts.dryRun ? 'Dry run scaffold' : 'Scaffolded files', writeRes.written.join(', '), output);
     }
   }
-
   const snippetLines = buildStarterSnippet(
     selectedFramework,
     reportedStorage,
@@ -282,7 +270,6 @@ export async function runInteractiveInit(opts: RunInitOptions = {}): Promise<Run
         : 'Ready! Run "npx img-upload-kit@latest init --yes" to install dependencies.',
     output,
   );
-
   return {
     cancelled: false,
     framework: selectedFramework,

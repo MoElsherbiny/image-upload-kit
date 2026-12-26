@@ -25,6 +25,7 @@ const PEER_EXTERNALS: (string | RegExp)[] = [
   'vue',
   /^@angular\//,
   'sharp',
+  'electron',
 ];
 
 async function bundleModularStyles(): Promise<void> {
@@ -114,6 +115,10 @@ export default defineConfig(async (options): Promise<Options[]> => {
       entry: {
         index: 'src/index.ts',
         client: 'src/client/index.ts',
+        'electron': 'src/electron/index.ts',
+        'electron-main': 'src/electron/main.ts',
+        'electron-preload': 'src/electron/preload.ts',
+        'electron-renderer': 'src/electron/renderer.ts',
         server: 'src/server/index.ts',
         'server-handler': 'src/server/handler/index.ts',
         storage: 'src/storage/index.ts',

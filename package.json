@@ -1,11 +1,11 @@
 {
   "name": "img-upload-kit",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
-  "description": "Multi-platform image upload, Sharp AVIF/WebP optimization, smart aspect-ratio cropping, presigned uploads, content-hash deduplication, LQIP & BlurHash generation, dominant edge-color extraction, pluggable StorageAdapter, and React, Vue/Nuxt, Angular, React Native & Headless UI components.",
+  "description": "Multi-platform image upload, Sharp AVIF/WebP optimization, smart aspect-ratio cropping, presigned uploads, content-hash deduplication, LQIP & BlurHash generation, dominant edge-color extraction, pluggable StorageAdapter, Electron desktop SDK, and React, Vue/Nuxt, Angular, React Native & Headless UI components.",
   "author": "Mohamed Elsherbiny <mo@buildwithsherbo.com> (https://www.buildwithsherbo.com/)",
   "homepage": "https://upload-kit.buildwithsherbo.com",
   "funding": "https://github.com/sponsors/MoElsherbiny",
@@ -25,6 +25,7 @@
     "angular-upload",
     "react-native-upload",
     "expo-image-picker",
+    "electron",
     "presigned-upload",
     "blurhash",
     "lqip",
@@ -43,9 +44,7 @@
   ],
   "license": "MIT",
   "type": "module",
-  "sideEffects": [
-    "**/*.css"
-  ],
+  "sideEffects": ["**/*.css"],
   "files": [
     "dist",
     "!dist/**/*.map",
@@ -62,60 +61,28 @@
   "types": "./dist/index.d.ts",
   "typesVersions": {
     "*": {
-      "client": [
-        "./dist/client.d.ts"
-      ],
-      "server": [
-        "./dist/server.d.ts"
-      ],
-      "server/handler": [
-        "./dist/server-handler.d.ts"
-      ],
-      "storage": [
-        "./dist/storage.d.ts"
-      ],
-      "blur": [
-        "./dist/blur.d.ts"
-      ],
-      "react": [
-        "./dist/react.d.ts"
-      ],
-      "headless": [
-        "./dist/headless.d.ts"
-      ],
-      "vue": [
-        "./dist/vue.d.ts"
-      ],
-      "angular": [
-        "./dist/angular.d.ts"
-      ],
-      "react-native": [
-        "./dist/react-native.d.ts"
-      ],
-      "cli": [
-        "./dist/cli.d.ts"
-      ],
-      "styles.css": [
-        "./dist/styles.css.d.cts"
-      ],
-      "styles/tokens.css": [
-        "./dist/styles/tokens.css.d.cts"
-      ],
-      "styles/primitives.css": [
-        "./dist/styles/primitives.css.d.cts"
-      ],
-      "styles/quality-and-inputs.css": [
-        "./dist/styles/quality-and-inputs.css.d.cts"
-      ],
-      "styles/dropzone-and-tiles.css": [
-        "./dist/styles/dropzone-and-tiles.css.d.cts"
-      ],
-      "styles/modals-and-dock.css": [
-        "./dist/styles/modals-and-dock.css.d.cts"
-      ],
-      "styles/animated-image.css": [
-        "./dist/styles/animated-image.css.d.cts"
-      ]
+      "client": ["./dist/client.d.ts"],
+      "server": ["./dist/server.d.ts"],
+      "server/handler": ["./dist/server-handler.d.ts"],
+      "storage": ["./dist/storage.d.ts"],
+      "blur": ["./dist/blur.d.ts"],
+      "react": ["./dist/react.d.ts"],
+      "headless": ["./dist/headless.d.ts"],
+      "vue": ["./dist/vue.d.ts"],
+      "angular": ["./dist/angular.d.ts"],
+      "react-native": ["./dist/react-native.d.ts"],
+      "cli": ["./dist/cli.d.ts"],
+      "styles.css": ["./dist/styles.css.d.cts"],
+      "styles/tokens.css": ["./dist/styles/tokens.css.d.cts"],
+      "styles/primitives.css": ["./dist/styles/primitives.css.d.cts"],
+      "styles/quality-and-inputs.css": ["./dist/styles/quality-and-inputs.css.d.cts"],
+      "styles/dropzone-and-tiles.css": ["./dist/styles/dropzone-and-tiles.css.d.cts"],
+      "styles/modals-and-dock.css": ["./dist/styles/modals-and-dock.css.d.cts"],
+      "styles/animated-image.css": ["./dist/styles/animated-image.css.d.cts"],
+      "electron": ["./dist/electron.d.ts"],
+      "electron/main": ["./dist/electron-main.d.ts"],
+      "electron/preload": ["./dist/electron-preload.d.ts"],
+      "electron/renderer": ["./dist/electron-renderer.d.ts"]
     }
   },
   "bin": {
@@ -123,158 +90,78 @@
   },
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
     },
     "./client": {
-      "import": {
-        "types": "./dist/client.d.ts",
-        "default": "./dist/client.js"
-      },
-      "require": {
-        "types": "./dist/client.d.cts",
-        "default": "./dist/client.cjs"
-      }
+      "import": { "types": "./dist/client.d.ts", "default": "./dist/client.js" },
+      "require": { "types": "./dist/client.d.cts", "default": "./dist/client.cjs" }
     },
     "./server": {
-      "import": {
-        "types": "./dist/server.d.ts",
-        "default": "./dist/server.js"
-      },
-      "require": {
-        "types": "./dist/server.d.cts",
-        "default": "./dist/server.cjs"
-      }
+      "import": { "types": "./dist/server.d.ts", "default": "./dist/server.js" },
+      "require": { "types": "./dist/server.d.cts", "default": "./dist/server.cjs" }
     },
     "./server/handler": {
-      "import": {
-        "types": "./dist/server-handler.d.ts",
-        "default": "./dist/server-handler.js"
-      },
-      "require": {
-        "types": "./dist/server-handler.d.cts",
-        "default": "./dist/server-handler.cjs"
-      }
+      "import": { "types": "./dist/server-handler.d.ts", "default": "./dist/server-handler.js" },
+      "require": { "types": "./dist/server-handler.d.cts", "default": "./dist/server-handler.cjs" }
     },
     "./storage": {
-      "import": {
-        "types": "./dist/storage.d.ts",
-        "default": "./dist/storage.js"
-      },
-      "require": {
-        "types": "./dist/storage.d.cts",
-        "default": "./dist/storage.cjs"
-      }
+      "import": { "types": "./dist/storage.d.ts", "default": "./dist/storage.js" },
+      "require": { "types": "./dist/storage.d.cts", "default": "./dist/storage.cjs" }
     },
     "./blur": {
-      "import": {
-        "types": "./dist/blur.d.ts",
-        "default": "./dist/blur.js"
-      },
-      "require": {
-        "types": "./dist/blur.d.cts",
-        "default": "./dist/blur.cjs"
-      }
+      "import": { "types": "./dist/blur.d.ts", "default": "./dist/blur.js" },
+      "require": { "types": "./dist/blur.d.cts", "default": "./dist/blur.cjs" }
     },
     "./react": {
-      "import": {
-        "types": "./dist/react.d.ts",
-        "default": "./dist/react.js"
-      },
-      "require": {
-        "types": "./dist/react.d.cts",
-        "default": "./dist/react.cjs"
-      }
+      "import": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
+      "require": { "types": "./dist/react.d.cts", "default": "./dist/react.cjs" }
     },
     "./headless": {
-      "import": {
-        "types": "./dist/headless.d.ts",
-        "default": "./dist/headless.js"
-      },
-      "require": {
-        "types": "./dist/headless.d.cts",
-        "default": "./dist/headless.cjs"
-      }
+      "import": { "types": "./dist/headless.d.ts", "default": "./dist/headless.js" },
+      "require": { "types": "./dist/headless.d.cts", "default": "./dist/headless.cjs" }
     },
     "./vue": {
-      "import": {
-        "types": "./dist/vue.d.ts",
-        "default": "./dist/vue.js"
-      },
-      "require": {
-        "types": "./dist/vue.d.cts",
-        "default": "./dist/vue.cjs"
-      }
+      "import": { "types": "./dist/vue.d.ts", "default": "./dist/vue.js" },
+      "require": { "types": "./dist/vue.d.cts", "default": "./dist/vue.cjs" }
     },
     "./angular": {
-      "import": {
-        "types": "./dist/angular.d.ts",
-        "default": "./dist/angular.js"
-      },
-      "require": {
-        "types": "./dist/angular.d.cts",
-        "default": "./dist/angular.cjs"
-      }
+      "import": { "types": "./dist/angular.d.ts", "default": "./dist/angular.js" },
+      "require": { "types": "./dist/angular.d.cts", "default": "./dist/angular.cjs" }
     },
     "./react-native": {
-      "react-native": {
-        "types": "./dist/react-native.d.ts",
-        "default": "./dist/react-native.js"
-      },
-      "import": {
-        "types": "./dist/react-native.d.ts",
-        "default": "./dist/react-native.js"
-      },
-      "require": {
-        "types": "./dist/react-native.d.cts",
-        "default": "./dist/react-native.cjs"
-      }
+      "react-native": { "types": "./dist/react-native.d.ts", "default": "./dist/react-native.js" },
+      "import": { "types": "./dist/react-native.d.ts", "default": "./dist/react-native.js" },
+      "require": { "types": "./dist/react-native.d.cts", "default": "./dist/react-native.cjs" }
     },
     "./cli": {
-      "import": {
-        "types": "./dist/cli.d.ts",
-        "default": "./dist/cli.js"
-      },
-      "require": {
-        "types": "./dist/cli.d.cts",
-        "default": "./dist/cli.cjs"
-      }
+      "import": { "types": "./dist/cli.d.ts", "default": "./dist/cli.js" },
+      "require": { "types": "./dist/cli.d.cts", "default": "./dist/cli.cjs" }
     },
-    "./styles.css": {
-      "types": "./dist/styles.css.d.cts",
-      "default": "./dist/styles.css"
+    "./styles.css": { "types": "./dist/styles.css.d.cts", "default": "./dist/styles.css" },
+    "./styles/tokens.css": { "types": "./dist/styles/tokens.css.d.cts", "default": "./dist/styles/tokens.css" },
+    "./styles/primitives.css": { "types": "./dist/styles/primitives.css.d.cts", "default": "./dist/styles/primitives.css" },
+    "./styles/quality-and-inputs.css": { "types": "./dist/styles/quality-and-inputs.css.d.cts", "default": "./dist/styles/quality-and-inputs.css" },
+    "./styles/dropzone-and-tiles.css": { "types": "./dist/styles/dropzone-and-tiles.css.d.cts", "default": "./dist/styles/dropzone-and-tiles.css" },
+    "./styles/modals-and-dock.css": { "types": "./dist/styles/modals-and-dock.css.d.cts", "default": "./dist/styles/modals-and-dock.css" },
+    "./styles/animated-image.css": { "types": "./dist/styles/animated-image.css.d.cts", "default": "./dist/styles/animated-image.css" },
+    "./package.json": "./package.json",
+    "./electron": {
+      "import": { "types": "./dist/electron.d.ts", "default": "./dist/electron.js" },
+      "require": { "types": "./dist/electron.d.cts", "default": "./dist/electron.cjs" }
     },
-    "./styles/tokens.css": {
-      "types": "./dist/styles/tokens.css.d.cts",
-      "default": "./dist/styles/tokens.css"
+    "./electron/main": {
+      "import": { "types": "./dist/electron-main.d.ts", "default": "./dist/electron-main.js" },
+      "require": { "types": "./dist/electron-main.d.cts", "default": "./dist/electron-main.cjs" }
     },
-    "./styles/primitives.css": {
-      "types": "./dist/styles/primitives.css.d.cts",
-      "default": "./dist/styles/primitives.css"
+    "./electron/preload": {
+      "import": { "types": "./dist/electron-preload.d.ts", "default": "./dist/electron-preload.js" },
+      "require": { "types": "./dist/electron-preload.d.cts", "default": "./dist/electron-preload.cjs" }
     },
-    "./styles/quality-and-inputs.css": {
-      "types": "./dist/styles/quality-and-inputs.css.d.cts",
-      "default": "./dist/styles/quality-and-inputs.css"
-    },
-    "./styles/dropzone-and-tiles.css": {
-      "types": "./dist/styles/dropzone-and-tiles.css.d.cts",
-      "default": "./dist/styles/dropzone-and-tiles.css"
-    },
-    "./styles/modals-and-dock.css": {
-      "types": "./dist/styles/modals-and-dock.css.d.cts",
-      "default": "./dist/styles/modals-and-dock.css"
-    },
-    "./styles/animated-image.css": {
-      "types": "./dist/styles/animated-image.css.d.cts",
-      "default": "./dist/styles/animated-image.css"
-    },
-    "./package.json": "./package.json"
+    "./electron/renderer": {
+      "import": { "types": "./dist/electron-renderer.d.ts", "default": "./dist/electron-renderer.js" },
+      "require": { "types": "./dist/electron-renderer.d.cts", "default": "./dist/electron-renderer.cjs" }
+    }
   },
   "scripts": {
     "build": "tsup",

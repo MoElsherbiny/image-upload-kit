@@ -91,6 +91,14 @@ export function runDistChecks(rootDir = process.cwd()) {
   for (const ext of ['js', 'cjs']) {
     const jsFiles = files.filter((file) => file.endsWith(`.${ext}`));
 
+    for (const name of ['electron','electron-preload','electron-renderer']) {
+      const entry = name + '.' + ext;
+      const files = collectGraph(distDir, entry);
+      const forbidden = /(?:from\s*|require\(\s*|import\(\s*)['"](?:node:[^'"]+|electron|sharp|fs|path|crypto|react|vue)['"]/;
+      check(files.length > 0 && files.every(f => !forbidden.test(read(distDir, f))),
+        entry + ' is independent of Node, Electron and UI peers');
+    }
+
     // 1. 'use client' is the first statement of every client entry + React chunk.
     for (const entry of CLIENT_ENTRIES) {
       const file = `${entry}.${ext}`;

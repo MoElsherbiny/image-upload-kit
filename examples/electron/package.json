@@ -1,0 +1,68 @@
+{
+  "name": "iuk-electron-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Electron image upload and offline library example",
+  "author": "Mo Elsherbiny",
+  "main": "build/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "builder": "npm run build && electron-builder --dir",
+    "forge": "npm run build && electron-forge package",
+    "test": "node verify.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6",
+    "img-upload-kit": "file:./kit.tgz"
+  },
+  "devDependencies": {
+    "electron": "45",
+    "electron-builder": "^26",
+    "@electron-forge/cli": "^7",
+    "playwright": "^1.60.0",
+    "esbuild": "^0.28.1",
+    "vite": "^8",
+    "react": "^19",
+    "react-dom": "^19",
+    "vue": "^3.5",
+    "@angular/core": "^21",
+    "@angular/platform-browser": "^21",
+    "@angular/common": "^21",
+    "@angular/compiler": "^21",
+    "rxjs": "^7.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/node": "^24",
+    "typescript": "~5.9.3"
+  },
+  "build": {
+    "appId": "org.example.uploadkit",
+    "asarUnpack": [
+      "**/node_modules/sharp/**/*",
+      "**/node_modules/@img/**/*"
+    ],
+    "files": [
+      "build/**/*"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "dist/builder"
+    }
+  },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "asar": {
+          "unpack": "**/node_modules/{sharp,@img}/**/*"
+        },
+        "ignore": [
+          "^/(?!build|node_modules|package.json)"
+        ]
+      },
+      "makers": []
+    }
+  }
+}

@@ -37,6 +37,7 @@ export interface RuntimeCapability {
 }
 
 export interface ArchitectureRecommendation {
+  electron?: import('../electron/profile').ElectronProfile;
   frontend: FrontendFramework;
   backend: BackendRuntime;
   storage: StorageProviderId;

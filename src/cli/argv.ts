@@ -220,7 +220,7 @@ export class ZeroDepCliProgram {
       args: rawCmdArgs,
       options: parseConfigOptions,
       allowPositionals: true,
-      strict: false,
+      strict: subcommandName === 'init' || subcommandName === 'setup',
     });
 
     const resolvedOpts: Record<string, unknown> = {};

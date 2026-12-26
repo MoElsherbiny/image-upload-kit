@@ -1,3 +1,4 @@
+import { diagnoseElectron } from '../electron/profile';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { findPublicSecretEnvLeaks } from '../detection/envInspector';
@@ -33,7 +34,13 @@ export async function runDoctor(
   const appliedFixes: string[] = [];
 
   // 1. Sharp in incompatible runtime
-  if (!rec.runtimeCapability.supportsSharp && report.installedPackages.includes('sharp')) {
+  if (report.electron) {
+    const result = await diagnoseElectron(cwd, report.electron);
+    for (const severity of ['error','warning'] as const) {
+      for (const message of result[severity === 'error' ? 'errors' : 'warnings'])
+        issues.push({code:'ELECTRON_SETUP',severity,message,fixable:false});
+    }
+  } else if (!rec.runtimeCapability.supportsSharp && report.installedPackages.includes('sharp')) {
     issues.push({
       code: 'SHARP_INCOMPATIBLE_RUNTIME',
       severity: 'error',

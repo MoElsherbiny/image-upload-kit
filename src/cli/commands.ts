@@ -25,7 +25,7 @@ declare const __PKG_VERSION__: string | undefined;
 const CLI_VERSION =
   typeof __PKG_VERSION__ === 'string' && __PKG_VERSION__.length > 0
     ? __PKG_VERSION__
-    : '2.3.0';
+    : '2.4.0';
 
 const DEFAULT_IMAGES_DIR = 'public/images';
 const DEFAULT_MANIFEST_FILE = 'src/blur-hashes.json';
@@ -59,6 +59,9 @@ export function createCliProgram(): ZeroDepCliProgram {
     program
       .command(cmdName)
       .description('Interactive setup for framework, storage, dependencies, and optional scaffolds')
+      .option('--electron <mode>', 'Electron processing (remote|local|both)')
+      .option('--packager <tool>', 'Electron packager (builder|forge)')
+      .option('--cwd <dir>', 'Project directory')
       .option('-f, --framework <fw>', 'Target framework (react|vue|angular|react-native|server|client)')
       .option('-s, --storage <adapter>', 'Storage adapter (local|s3|supabase|vercel-blob|gcs|memory)')
       .option('-p, --pm <pm>', 'Package manager (npm|pnpm|yarn|bun)')
@@ -68,6 +71,9 @@ export function createCliProgram(): ZeroDepCliProgram {
       .option('--scaffold', 'Generate starter storage, route/client, env template, and AGENTS.md files', false)
       .action(
         async (opts: {
+          electron?: 'remote' | 'local' | 'both';
+          packager?: 'builder' | 'forge';
+          cwd?: string;
           framework?: InitFramework;
           storage?: InitStorageAdapter;
           pm?: PackageManagerName;
@@ -77,6 +83,7 @@ export function createCliProgram(): ZeroDepCliProgram {
           scaffold?: boolean;
         }) => {
           await runInteractiveInit({
+            cwd: opts.cwd, electron: opts.electron, packager: opts.packager,
             framework: opts.framework,
             storage: opts.storage,
             pm: opts.pm,
