@@ -72,6 +72,9 @@ jobs:
       - install-dependencies:
           save-cache: true
       - run:
+          name: Test release checks
+          command: node --test scripts/check-release.test.mjs
+      - run:
           name: Typecheck
           command: pnpm run typecheck
       - run:
@@ -132,6 +135,9 @@ jobs:
             pnpm run check:dist
             pnpm run check:sourcemaps
             pnpm run check:pack
+      - run:
+          name: Require successful GitHub CI and packaged Electron tests on the tagged commit
+          command: node scripts/check-release.mjs
       - run:
           name: Publish to npm via OIDC Trusted Publishing
           command: |
