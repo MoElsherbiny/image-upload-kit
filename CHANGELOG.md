@@ -7,12 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- npm releases are published from GitHub Actions through trusted publishing, which restores provenance attestations. 2.3.1 and 2.4.0 were published from CircleCI, which npm does not support for provenance.
+
+### Documentation
+
+- Corrected this changelog against the published tarballs: moved features that first shipped in 2.3.1 out of 2.4.0, moved the 2.2.3 changes out of 2.2.4, and added the missing 1.1.1, 2.0.1, 2.0.2 and 2.2.3 entries.
+
 ## [2.4.0] - 2026-12-26
 
 ### Added
 
 - Electron SDK, example app and CLI setup for local processing, HTTPS uploads, manual upload and opt-in automatic sync.
 - Optional processed image responses from multipart completion with an image uploader.
+
+## [2.3.1] - 2026-12-23
+
+This release added features and should have been a minor version. They were listed under 2.4.0 until this changelog was corrected.
+
+### Fixed
+
+- Published builds no longer end with `//# sourceMappingURL=*.map` comments. 2.2.3 through 2.3.0 shipped 56 to 60 `dist` files that pointed to source maps excluded from the package, so Vite, webpack `source-map-loader` and browser devtools warned about missing maps. The output is unminified, so production builds now emit no source maps; `npm run dev` (`tsup --watch`) still emits them for local debugging.
+
+### Added
+
+- `npm run check:sourcemaps` (`scripts/check-sourcemaps.mjs`): reads the real tarball file list from `npm pack --dry-run --json` and fails if any packed file points to a source map that is not in the tarball. It runs in `prepublishOnly`, CI and the release workflow.
 - Native `gcs` and `vercel-blob` support in `img-upload-kit/cli`: 4-layer detection recognizes `@vercel/blob` / `BLOB_READ_WRITE_TOKEN` and `@google-cloud/storage` / `GCS_*` as native built-in providers (`createVercelBlobStorageAdapter` and `createGcsStorageAdapter`), `init` accepts `--storage vercel-blob|gcs`, and `--scaffold` generates typed adapter configs and `.env.example` entries with zero runtime dependencies.
 - `createGcsStorageAdapter` in `img-upload-kit/storage`: a structural, zero-runtime-dependency `StorageAdapter` for Google Cloud Storage. Pass `new Storage()` from `@google-cloud/storage`; `bucket` maps to the GCS bucket. Supports `upsert: false` (`ifGenerationMatch: 0`, `EEXIST`), cancellation through the `signal`, `stat`, `exists`, `list` with page-token pagination, `parseUrl`/`deleteByUrl` (`storage.googleapis.com` or `publicBaseUrl` only), `download` with `maxBytes`, V4 signed `createPresignedDownload`, and `healthCheck`. Azure Blob remains on the roadmap.
 - `createVercelBlobStorageAdapter` in `img-upload-kit/storage`: a structural, zero-runtime-dependency `StorageAdapter` for Vercel Blob. Pass `{ put, del, head, list }` from `@vercel/blob`; `bucket` maps to the first path segment. Supports `upsert: false` (`EEXIST`), `signal`, `stat`, `exists`, `list` with cursor pagination, `parseUrl`/`deleteByUrl` (store host or `publicBaseUrl` only), `download` with `maxBytes`, and `healthCheck`. Azure Blob remains on the roadmap.
@@ -21,16 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - Added SvelteKit and hardened Hono (`authorize`, `maxBodyBytes`, `onError`) recipes to `docs/FRAMEWORK_RECIPES.md`.
-
-## [2.3.1] - 2026-12-23
-
-### Fixed
-
-- Published builds no longer end with `//# sourceMappingURL=*.map` comments. 2.3.0 shipped 60 `dist` files that pointed to source maps excluded from the package, so Vite, webpack `source-map-loader` and browser devtools warned about missing maps. The output is unminified, so production builds now emit no source maps; `npm run dev` (`tsup --watch`) still emits them for local debugging.
-
-### Added
-
-- `npm run check:sourcemaps` (`scripts/check-sourcemaps.mjs`): reads the real tarball file list from `npm pack --dry-run --json` and fails if any packed file points to a source map that is not in the tarball. It runs in `prepublishOnly`, CI and the release workflow.
 
 ## [2.3.0] - 2026-11-19
 
@@ -71,11 +81,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **CLI `npx img-upload-kit@latest init` Developer Experience**:
   - Eliminated Node.js 22+ `[DEP0190]` deprecation warning on Windows during package installation in `src/cli/init.ts`.
-  - Simplified `package.json` `"bin"` to `{"img-upload-kit": "dist/bin.js"}` so `npx img-upload-kit` always resolves `img-upload-kit` directly instead of alphabetically selecting legacy bin aliases.
+  - Simplified `package.json` `"bin"` to `{"img-upload-kit": "dist/bin.js"}` so `npx img-upload-kit` always resolves `img-upload-kit` directly instead of alphabetically selecting legacy bin aliases. This removed the `image-upload-kit` and `blur-cli` commands, so use `img-upload-kit` instead.
   - Automatically initializes a minimal `package.json` when running `npx img-upload-kit@latest init` in a brand-new empty directory without a `package.json`, preventing `npm i` from walking up into parent directories or `pnpm add` from failing.
   - Exported `decodeBlurHash` and `isBlurhashValid` from `img-upload-kit/blur` and `img-upload-kit` for non-DOM / Node / SSR consumers alongside `decodeBlurHashToDataURL`.
 
 ## [2.2.4] - 2026-11-09
+
+### Documentation
+
+- Fixed the `README.md` heading spacing on npm. No library changes since 2.2.3.
+
+## [2.2.3] - 2026-11-09
 
 ### Changed & Fixed
 
@@ -157,6 +173,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pre-Upload Client `transformAsset` Hook & `<AnimatedImage aspectRatio>`**:
   - Added `transformAsset` (`(asset, { signal, preset, index }) => Promise<asset>`) with `AbortSignal` propagation before network upload, and `aspectRatio?: ImageAspectRatio` on `<AnimatedImage>`.
 
+## [2.0.2] - 2026-11-06
+
+### Changed
+
+- Release workflow only: publishing skips versions that already exist on npm. No library changes since 2.0.0.
+
+## [2.0.1] - 2026-11-06
+
+### Changed
+
+- CI only: pinned `jsdom` for Node 20 and added the `check:dist` release gate. No library changes since 2.0.0.
+
 ## [2.0.0] - 2026-11-06
 
 See [`MIGRATION.md`](./MIGRATION.md) for step-by-step v1.x to v2.0.0 upgrade instructions and before/after examples.
@@ -174,10 +202,18 @@ See [`MIGRATION.md`](./MIGRATION.md) for step-by-step v1.x to v2.0.0 upgrade ins
 - **Security**: Binary magic-byte sniffing (`sniffImageFormat`), allowlist SVG sanitizer (`sanitizeSvg`), streaming `maxBodyBytes` (HTTP `413`), `allowedOrigins` CSRF checks (HTTP `403`), `DELETE` bucket allowlists, and local filesystem path traversal containment.
 - **Features**: Responsive image variants (`variantWidths`), clipboard paste & camera capture, per-tile cancel/retry, native HTML / React Hook Form integration, edge-safe `img-upload-kit/server/handler`, and single-decode blur pipeline.
 
+## [1.1.1] - 2026-10-31
+
+First version published to npm. It accepts SVG uploads by default without sanitizing them, so upgrade to 2.x.
+
 ## [1.1.0] - 2026-10-31
+
+Not published to npm.
 
 - Added `<AnimatedImage>` progressive blur-up display component (`img-upload-kit/react`) and `useImageReveal`.
 
 ## [1.0.0] - 2026-10-31
+
+Not published to npm.
 
 - Initial release of `img-upload-kit`.
