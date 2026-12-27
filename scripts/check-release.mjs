@@ -4,8 +4,13 @@ const repository = 'MoElsherbiny/image-upload-kit';
 const api = `https://api.github.com/repos/${repository}/actions`;
 
 async function getJson(url) {
+  const token = process.env.GITHUB_TOKEN;
   const response = await globalThis.fetch(url, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'img-upload-kit-release' },
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'img-upload-kit-release',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     signal: globalThis.AbortSignal.timeout(15000),
     redirect: 'error',
   });
@@ -41,7 +46,7 @@ export async function verifyRelease(sha, request = getJson) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const sha = process.argv[2] ?? process.env.CIRCLE_SHA1;
+  const sha = process.argv[2] ?? '';
   await verifyRelease(sha);
   console.log(`GitHub CI and Electron passed on main at ${sha}`);
 }

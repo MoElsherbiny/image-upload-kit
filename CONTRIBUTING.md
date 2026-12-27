@@ -78,6 +78,18 @@ All test suites live under `tests/` and follow Vitest's dual-project environment
 - [ ] Public API additions include strict TypeScript types, unit/integration tests, and verified documentation examples (`npx vitest run tests/packaging/doc-examples-typecheck.test.ts`).
 - [ ] `CHANGELOG.md` and relevant guides (`README.md` or `docs/*.md`) are updated without adding internal planning files to the repository.
 
+## Choosing a version
+
+- **Patch**: bug fixes, documentation and internal changes only.
+- **Minor**: any new export, option, adapter, CLI command or framework.
+- **Major**: removing or renaming an export, option or CLI command, changing a default in an incompatible way, or raising a minimum peer or Node.js version.
+
+Check everything under `[Unreleased]` in `CHANGELOG.md` before choosing: one new feature makes the release a minor. Move all of those entries into the new version, since everything on `main` ships with it.
+
+Group routine changes into one release every week or two, and publish security and serious bug fixes immediately. Test risky changes with a prerelease such as `2.5.0-beta.0`, which publishes under the `beta` dist-tag and leaves `latest` alone.
+
+Do not unpublish old versions. Deprecate a version only if it is broken, insecure or no longer supported.
+
 ## Publishing a release
 
 1. Merge the reviewed release PR. Wait for CI and Electron to finish on the resulting `main` commit.
@@ -85,6 +97,6 @@ All test suites live under `tests/` and follow Vitest's dual-project environment
 2. Check out the commit and run `node scripts/check-release.mjs <full-commit-sha>`.
    It checks the latest matching GitHub workflow runs and their jobs. A PR run alone cannot qualify a release.
 3. Only after the check passes, create and push the annotated `vX.Y.Z` tag matching `package.json`.
-   CircleCI repeats the check before requesting the npm publishing token.
-4. If GitHub is unavailable or a job is still running, wait and rerun the failed CircleCI job.
+   `.github/workflows/release.yml` repeats the check, publishes to npm with provenance, and creates the GitHub Release from the changelog entry.
+4. If GitHub is unavailable or a job is still running, wait and rerun the failed Release job.
    If a code change is needed, review it and release a new version. Never move a published tag.

@@ -1,23 +1,28 @@
 name: Release
 
-# Automated v* tag releases run on CircleCI via npm OIDC Trusted Publishing
-# (.circleci/config.yml). Keep this workflow as a manual fallback.
+# Publishes to npm when a vX.Y.Z tag is pushed. npm trusted publishing (OIDC)
+# authenticates this workflow by its filename and adds provenance, so there is
+# no npm token. Renaming this file requires updating the publisher on npmjs.com.
 on:
-  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  electron:
-    uses: ./.github/workflows/electron.yml
-    permissions:
-      contents: read
   publish:
-    needs: electron
     name: Build & Publish to npm
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,8 +32,22 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Require the tag to match package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version v$VERSION." >&2
+            exit 1
+          fi
+
+      - name: Require successful CI and Electron runs on the tagged commit
+        run: node scripts/check-release.mjs "$(git rev-parse HEAD)"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Install dependencies
         run: |
@@ -55,12 +74,44 @@ jobs:
 
       - name: Publish to npm with provenance
         run: |
-          PKG_NAME=$(node -p "require('./package.json').name")
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          if npm view "${PKG_NAME}@${PKG_VERSION}" version >/dev/null 2>&1; then
-            echo "${PKG_NAME}@${PKG_VERSION} is already published on npm -- skipping duplicate publish."
-          else
-            npm publish --provenance --access public --ignore-scripts
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION is already published on npm. Skipping."
+            exit 0
           fi
+          case "$VERSION" in
+            *-*) DIST_TAG=beta ;;
+            *) DIST_TAG=latest ;;
+          esac
+          npm publish --access public --tag "$DIST_TAG" --ignore-scripts
+
+  github-release:
+    name: Create GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the release from the changelog entry
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists. Skipping."
+            exit 0
+          fi
+          awk -v heading="## [${GITHUB_REF_NAME#v}]" \
+            'index($0, heading) == 1 { found = 1; next } /^## \[/ { found = 0 } found' \
+            CHANGELOG.md > notes.md
+          ARGS=(--verify-tag --title "$GITHUB_REF_NAME")
+          if grep -q '[^[:space:]]' notes.md; then ARGS+=(--notes-file notes.md); else ARGS+=(--generate-notes); fi
+          case "$GITHUB_REF_NAME" in *-*) ARGS+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" "${ARGS[@]}"
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
